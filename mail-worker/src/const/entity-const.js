@@ -7,6 +7,13 @@ export const userConst = {
 	}
 }
 
+export const accountConst = {
+	allReceive: {
+		CLOSE: 0,
+		OPEN: 1
+	}
+}
+
 export const roleConst = {
 	isDefault: {
 		CLOSE: 0,
@@ -92,6 +99,11 @@ export const settingConst = {
 		CLOSE: 1,
 		COUNT: 2,
 	},
+	loginVerify: {
+		OPEN: 0,
+		CLOSE: 1,
+		COUNT: 2,
+	},
 	addEmailVerify: {
 		OPEN: 0,
 		CLOSE: 1,
@@ -102,6 +114,10 @@ export const settingConst = {
 		CLOSE: 1,
 	},
 	tgBotStatus: {
+		OPEN: 0,
+		CLOSE: 1,
+	},
+	webhookStatus: {
 		OPEN: 0,
 		CLOSE: 1,
 	},
@@ -120,12 +136,25 @@ export const settingConst = {
 	forcePathStyle: {
 		OPEN: 0,
 		CLOSE: 1
+	},
+	aiCode: {
+		OPEN: 0,
+		CLOSE: 1
+	},
+	syncDelete: {
+		OPEN: 0,
+		CLOSE: 1
+	},
+	authRefresh: {
+		OPEN: 1,
+		CLOSE: 0
 	}
 }
 
 export const verifyRecordType = {
 	REG: 0,
 	ADD: 1,
+	LOGIN: 2,
 }
 
 

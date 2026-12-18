@@ -1,7 +1,8 @@
-import { S3Client, PutObjectCommand, DeleteObjectsCommand } from "@aws-sdk/client-s3";
+import { S3Client, PutObjectCommand, DeleteObjectsCommand, GetObjectCommand } from "@aws-sdk/client-s3";
 import settingService from './setting-service';
 import domainUtils from '../utils/domain-uitls';
 import { settingConst } from '../const/entity-const';
+import { publicFileHeaders } from '../utils/att-headers';
 const s3Service = {
 
 	async putObj(c, key, content, metadata) {
@@ -73,6 +74,22 @@ const s3Service = {
 				}
 			})
 		);
+	},
+
+	async getObj(c, key) {
+		const client = await this.client(c);
+		const { bucket } = await settingService.query(c);
+		const result = await client.send(new GetObjectCommand({
+			Bucket: bucket,
+			Key: key
+		}));
+
+		return new Response(result.Body, {
+			headers: publicFileHeaders({
+				contentType: result.ContentType,
+				contentDisposition: result.ContentDisposition
+			})
+		});
 	},
 
 
