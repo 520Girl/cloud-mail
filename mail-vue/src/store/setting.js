@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { brandName } from '@/brand.js'
 
 export const useSettingStore = defineStore('setting', {
     state: () => ({
@@ -9,8 +10,11 @@ export const useSettingStore = defineStore('setting', {
         },
         lang: '',
     }),
-    actions: {
-
+    getters: {
+        siteTitle: ({ settings }) => {
+            const title = settings.title?.trim()
+            return title && !['Cloud Mail', 'navai Mail'].includes(title) ? title : brandName
+        },
     },
     persist: {
         pick: ['lang'],

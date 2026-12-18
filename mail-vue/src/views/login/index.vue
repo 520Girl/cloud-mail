@@ -1,24 +1,28 @@
 <template>
-  <div id="login-box" :style=" background ? 'background: var(--el-bg-color)' : ''">
+  <main class="login-page" :class="{ 'custom-background': background }" :style="background">
     <div class="oauth-loading" :class="oauthLoading ? 'loading-show' : 'loading-hide'">
       <loading/>
     </div>
-    <div id="background-wrap" v-if="!settingStore.settings.background">
-      <div class="x1 cloud"></div>
-      <div class="x2 cloud"></div>
-      <div class="x3 cloud"></div>
-      <div class="x4 cloud"></div>
-      <div class="x5 cloud"></div>
-    </div>
-    <div v-else :style="background"></div>
+    <section v-if="!background" class="login-art" :aria-label="$t('brandHeadline')">
+      <div class="art-copy">
+        <div class="art-brand"><img :src="brandMark" alt="" width="33" height="33"> Qixin Mail</div>
+        <h2>{{ $t('brandHeadline') }}</h2>
+        <p>{{ $t('brandDescription') }}</p>
+      </div>
+      <div class="art-illustration" aria-hidden="true">
+        <div class="envelope"></div>
+      </div>
+    </section>
     <div class="form-wrapper">
       <div class="container">
-        <span class="form-title">{{ settingStore.settings.title }}</span>
-        <span class="form-desc" v-if="show === 'login'">{{ $t('loginTitle') }}</span>
-        <span class="form-desc" v-else>{{ $t('regTitle') }}</span>
+        <div class="login-brand">
+          <img :src="brandMark" alt="" width="50" height="50">
+        </div>
+        <h1 class="form-title">{{ settingStore.siteTitle }}</h1>
+        <p class="form-desc">{{ $t(show === 'login' ? 'loginTitle' : 'regTitle') }}</p>
         <div v-show="show === 'login'">
           <el-input :class="!hideLoginDomain ? 'email-input' : ''" v-model="form.email"
-                    type="text" :placeholder="$t('emailAccount')" autocomplete="off" @keyup.enter="submit">
+                    type="text" :placeholder="$t('emailAccount')" :aria-label="$t('emailAccount')" autocomplete="off" @keyup.enter="submit">
             <template #append v-if="!hideLoginDomain">
               <div @click.stop="openSelect">
                 <el-select
@@ -42,7 +46,7 @@
               </div>
             </template>
           </el-input>
-          <el-input v-model="form.password" :placeholder="$t('password')" type="password" autocomplete="off" @keyup.enter="submit">
+          <el-input v-model="form.password" :placeholder="$t('password')" :aria-label="$t('password')" type="password" autocomplete="off" @keyup.enter="submit">
           </el-input>
           <div id="login-turnstile">
             <div v-if="show === 'login' && verifyShow" class="auth-turnstile">
@@ -108,11 +112,21 @@
           </el-button>
         </div>
         <template v-if="settingStore.settings.register === 0">
-          <div class="switch" @click="show = 'register'" v-if="show === 'login'">{{ $t('noAccount') }}
-            <span>{{ $t('regSwitch') }}</span></div>
-          <div class="switch" @click="show = 'login'" v-else>{{ $t('hasAccount') }} <span>{{ $t('loginSwitch') }}</span>
-          </div>
+          <p class="switch" v-if="show === 'login'">{{ $t('noAccount') }}
+            <button type="button" @click="show = 'register'">{{ $t('regSwitch') }}</button>
+          </p>
+          <p class="switch" v-else>{{ $t('hasAccount') }}
+            <button type="button" @click="show = 'login'">{{ $t('loginSwitch') }}</button>
+          </p>
         </template>
+        <div class="login-links">
+          <a :href="helpPath">
+            <Icon icon="mingcute:question-line" width="17" height="17" /> {{ $t('helpCenter') }}
+          </a>
+          <a v-if="settingStore.settings.projectLink" href="https://github.com/520Girl/cloud-mail">
+            <Icon icon="mingcute:github-line" width="17" height="17" /> GitHub
+          </a>
+        </div>
       </div>
     </div>
     <el-dialog class="bind-dialog" v-model="showBindForm"  title="注册邮箱" >
@@ -149,10 +163,7 @@
         </el-button>
       </div>
     </el-dialog>
-    <a v-show="settingStore.settings.projectLink" class="github" href="https://github.com/520Girl/cloud-mail">
-      <Icon icon="mingcute:github-line" color="#1890ff" width="20" height="20" />
-    </a>
-  </div>
+  </main>
 </template>
 
 <script setup>
@@ -175,6 +186,7 @@ import {useI18n} from "vue-i18n";
 import {oauthBindUser, oauthLinuxDoLogin, oauthGithubLogin, oauthGoogleLogin} from "@/request/ouath.js";
 import {reloadTurnstileScript} from "@/utils/turnstile-script.js";
 import loading from "@/components/loading/index.vue";
+import {brandMark, helpPath} from "@/brand.js";
 
 const {t} = useI18n();
 const accountStore = useAccountStore();
@@ -312,7 +324,7 @@ function needsTurnstile(mode, open) {
 }
 
 const loginOpacity = computed(() => {
-  const opacity = settingStore.settings.loginOpacity
+  const opacity = settingStore.settings.loginOpacity ?? 1
   return uiStore.dark ? `rgba(0, 0, 0, ${opacity})` : `rgba(255, 255, 255, ${opacity})`
 })
 
@@ -522,7 +534,6 @@ function refreshWebsiteConfig() {
     if (!suffix.value && setting.domainList.length > 0) {
       suffix.value = setting.domainList[0]
     }
-    document.title = setting.title
   }).catch(e => {
     console.error(e)
   })
@@ -657,91 +668,250 @@ function submitRegister() {
 
 <style lang="scss" scoped>
 
-.form-wrapper {
-  position: fixed;
-  right: 0;
-  height: 100%;
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.login-page {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(400px, 44%);
+  gap: clamp(20px, 3vw, 48px);
+  align-items: stretch;
+  min-height: 100%;
+  padding: clamp(16px, 2vw, 32px);
+  background: var(--mail-canvas);
+
   @media (max-width: 767px) {
-    width: 100%;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: 10px;
+    padding: 12px;
   }
 }
 
-.container {
-  background: v-bind(loginOpacity);
-  padding-left: 40px;
-  padding-right: 40px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  width: 450px;
-  height: 100%;
-  border-left: 1px solid var(--login-border);
-  box-shadow: var(--el-box-shadow-light);
-  @media (max-width: 1024px) {
-    padding: 20px 18px;
-    width: 384px;
-    margin-left: 18px;
+.login-art {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: min(640px, calc(100svh - 64px));
+  padding: clamp(28px, 4.5vw, 76px);
+  color: #fff;
+  border-radius: 24px;
+  background:
+    radial-gradient(ellipse at 25% 25%, #574cb5 0%, transparent 47%),
+    radial-gradient(ellipse at 86% 82%, #4d3b9e 0%, transparent 51%),
+    linear-gradient(135deg, #221e50, #24204e 55%, #35307a);
+
+  &::before {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    content: "";
+    background: radial-gradient(circle, #e2dbff 1px, transparent 1.5px) 0 0 / 23px 23px;
+    opacity: .19;
+    mask-image: linear-gradient(145deg, #000, transparent 60%, #000);
   }
+
+  &::after {
+    position: absolute;
+    left: 22%;
+    top: 30%;
+    width: 82%;
+    aspect-ratio: 1;
+    border: 1px solid #ded5ff32;
+    border-radius: 50%;
+    box-shadow: 0 0 0 40px #ded5ff12, 0 0 0 80px #ded5ff0c;
+    content: "";
+    z-index: -1;
+  }
+
   @media (max-width: 767px) {
-    border: 1px solid var(--login-border);
-    padding: 20px 18px;
-    border-radius: 6px;
-    height: fit-content;
-    width: 100%;
-    margin-right: 18px;
-    margin-left: 18px;
+    min-height: 0;
+    padding: 22px;
+    border-radius: 18px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto;
+
+    &::after {
+      width: 45%;
+    }
   }
+}
+
+.art-copy {
+  z-index: 1;
+
+  h2 {
+    max-width: 14ch;
+    margin: clamp(22px, 4vw, 64px) 0 12px;
+    font-size: clamp(29px, 4.5vw, 64px);
+    font-weight: 700;
+    letter-spacing: -.04em;
+    line-height: 1.08;
+  }
+
+  p {
+    max-width: 29rem;
+    color: #e2dcfa;
+    font-size: clamp(14px, 1.4vw, 17px);
+    line-height: 1.6;
+  }
+
+  @media (max-width: 767px) {
+    h2 {
+      margin: 14px 0 8px;
+      font-size: clamp(22px, 4vw, 30px);
+    }
+  }
+}
+
+.art-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.art-illustration {
+  display: grid;
+  align-items: center;
+  justify-items: end;
+  padding: 28px 6% 0;
+
+  @media (max-width: 767px) {
+    padding: 10px 0 0 16px;
+  }
+
+  @media (max-width: 380px) {
+    display: none;
+  }
+}
+
+.envelope {
+  position: relative;
+  isolation: isolate;
+  width: clamp(140px, 23vw, 340px);
+  aspect-ratio: 1.46;
+  overflow: hidden;
+  transform: rotate(-12deg);
+  border: 1px solid #ede8ffb3;
+  border-radius: clamp(12px, 2vw, 26px);
+  background: linear-gradient(145deg, #dcd1ff, #9180e6);
+  box-shadow: -10px 18px 0 #b0a0ff27, 0 35px 80px #100a42a8;
+
+  &::before {
+    position: absolute;
+    inset: 29% 0 0;
+    content: "";
+    background: linear-gradient(155deg, #e9e1ff, #a99af1);
+    clip-path: polygon(0 100%, 50% 0, 100% 100%);
+  }
+
+  &::after {
+    position: absolute;
+    inset: 0 0 32%;
+    content: "";
+    background: linear-gradient(165deg, #f5f1ff, #c4b7ff);
+    clip-path: polygon(0 0, 100% 0, 53% 100%, 47% 100%);
+  }
+
+  @media (max-width: 767px) {
+    width: clamp(88px, 21vw, 140px);
+  }
+}
+
+.custom-background .form-wrapper {
+  grid-column: -2 / -1;
+}
+
+.form-wrapper {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-width: 0;
+  padding: clamp(22px, 4vw, 64px);
+}
+
+.container {
+  width: min(100%, 384px);
 
   .btn {
-    height: 36px;
     width: 100%;
-    border-radius: 6px;
-  }
-
-  .form-desc {
-    margin-top: 5px;
-    margin-bottom: 18px;
-    color: var(--form-desc-color);
+    height: 44px;
+    border-radius: 10px;
+    font-weight: 600;
   }
 
   .form-title {
-    font-weight: bold;
-    font-size: 22px !important;
+    color: var(--el-text-color-primary);
+    font-size: clamp(27px, 3.6vw, 40px);
+    font-weight: 700;
+    line-height: 1.16;
+    letter-spacing: -.035em;
+    overflow-wrap: anywhere;
+  }
+
+  .form-desc {
+    margin: 10px 0 26px;
+    color: var(--mail-muted);
+    line-height: 1.6;
   }
 
   .switch {
-    margin-top: 20px;
+    margin-top: 22px;
+    color: var(--mail-muted);
     text-align: center;
 
-    span {
-      color: var(--login-switch-color);
+    button {
+      margin-left: 3px;
+      color: var(--mail-accent-ink);
+      font-weight: 600;
       cursor: pointer;
+
+      &:hover {
+        text-decoration: underline;
+      }
     }
   }
 
   :deep(.el-input__wrapper) {
-    border-radius: 6px;
+    padding-inline: 13px;
+    border-radius: 10px;
     background: var(--el-bg-color);
+    box-shadow: 0 0 0 1px var(--mail-border) inset;
+
+    &.is-focus {
+      box-shadow: 0 0 0 2px var(--mail-focus) inset;
+    }
   }
 
   .email-input :deep(.el-input__wrapper) {
-    border-radius: 6px 0 0 6px;
-    background: var(--el-bg-color);
+    border-radius: 10px 0 0 10px;
   }
 
   .el-input {
-    height: 38px;
+    height: 46px;
     width: 100%;
-    margin-bottom: 18px;
-
-    :deep(.el-input__inner) {
-      height: 36px;
-    }
+    margin-bottom: 13px;
   }
+}
+
+.custom-background .form-wrapper {
+  background: v-bind(loginOpacity);
+  border-radius: 20px;
+
+  @media (max-width: 767px) {
+    align-self: start;
+  }
+}
+
+.login-brand {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 21px;
+  border-radius: 15px;
 }
 
 :deep(.el-select-dropdown__item) {
@@ -768,21 +938,25 @@ function submitRegister() {
   top: 6px;
 }
 
-.github {
-  position: fixed;
-  width: 35px;
-  height: 35px;
+.login-links {
   display: flex;
-  justify-content: center;
-  align-items: center;
-  border-radius: 50%;
-  background: var(--el-bg-color);
-  bottom: 10px;
-  right: 10px;
-  z-index: 1000;
-  border: 1px solid var(--el-border-color-light);
-  box-shadow: var(--el-box-shadow-light);
-  cursor: pointer;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--mail-border);
+
+  a {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    color: var(--mail-accent-ink);
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
 }
 
 :deep(.el-input-group__append) {
@@ -790,7 +964,7 @@ function submitRegister() {
   padding-left: 8px !important;
   padding-right: 4px !important;
   background: var(--el-bg-color);
-  border-radius: 0 8px 8px 0;
+  border-radius: 0 10px 10px 0;
 }
 
 :deep(.el-button+.el-button) {
@@ -847,92 +1021,6 @@ function submitRegister() {
   pointer-events: none;
   transition: var(--loading-hide-transition);
   opacity: 0;
-}
-
-#login-box {
-  position: relative;
-  background: linear-gradient(to bottom, #2980b9, #6dd5fa, #fff);
-  font: 100% Arial, sans-serif;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  overflow-x: hidden;
-  display: grid;
-  grid-template-columns: 1fr;
-}
-
-
-#background-wrap {
-  height: 100%;
-  z-index: 0;
-}
-
-@keyframes animateCloud {
-  0% {
-    margin-left: -500px;
-  }
-
-  100% {
-    margin-left: 100%;
-  }
-}
-
-.x1 {
-  animation: animateCloud 30s linear infinite;
-  transform: scale(0.65);
-}
-
-.x2 {
-  animation: animateCloud 15s linear infinite;
-  transform: scale(0.3);
-}
-
-.x3 {
-  animation: animateCloud 25s linear infinite;
-  transform: scale(0.5);
-}
-
-.x4 {
-  animation: animateCloud 13s linear infinite;
-  transform: scale(0.4);
-}
-
-.x5 {
-  animation: animateCloud 20s linear infinite;
-  transform: scale(0.55);
-}
-
-.cloud {
-  background: linear-gradient(to bottom, #fff 5%, #f1f1f1 100%);
-  border-radius: 100px;
-  box-shadow: 0 8px 5px rgba(0, 0, 0, 0.1);
-  height: 120px;
-  width: 350px;
-  position: relative;
-}
-
-.cloud:after,
-.cloud:before {
-  content: "";
-  position: absolute;
-  background: #fff;
-  z-index: -1;
-}
-
-.cloud:after {
-  border-radius: 100px;
-  height: 100px;
-  left: 50px;
-  top: -50px;
-  width: 100px;
-}
-
-.cloud:before {
-  border-radius: 200px;
-  height: 180px;
-  width: 180px;
-  right: 50px;
-  top: -90px;
 }
 
 </style>

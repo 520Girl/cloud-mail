@@ -470,8 +470,9 @@ onBeforeUnmount(() => {
 }
 
 .breadcrumb-item {
-  font-weight: bold;
-  font-size: 14px;
+  font-weight: 680;
+  font-size: clamp(15px, 1.55vw, 19px);
+  letter-spacing: -.02em;
   color: var(--el-text-color-primary);
   overflow: hidden;
   white-space: nowrap;
@@ -509,15 +510,15 @@ onBeforeUnmount(() => {
 
     .avatar-text {
       box-sizing: border-box;
-      background: var(--el-bg-color);
-      color: var(--el-text-color-primary);
+      background: var(--mail-accent-surface);
+      color: var(--mail-accent-ink);
       height: 32px;
       width: 32px;
       display: flex;
       justify-content: center;
       align-items: center;
-      border-radius: 8px;
-      border: 1px solid var(--dark-border);
+      border-radius: 10px;
+      font-weight: 650;
     }
 
     .setting-icon {
@@ -530,7 +531,4 @@ onBeforeUnmount(() => {
 
 }
 
-.el-tooltip__trigger:first-child:focus-visible {
-  outline: unset;
-}
 </style>

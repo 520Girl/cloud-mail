@@ -32,6 +32,12 @@
 
 只需要一个域名，就可以创建多个不同的邮箱，类似各大邮箱平台，本项目支持部署到 Cloudflare Workers ，降低服务器成本，搭建自己的邮箱服务
 
+## 栖信邮部署说明
+
+- 发布后可从登录页或邮箱左侧导航打开 `/help/`，查看收件排查、转发与数据更新说明。
+- 要生成 sitemap、网页规范链接和社交分享预览，请将 GitHub Actions 仓库变量 `VITE_SITE_URL` 设为实际访问邮箱网站的地址（例如 `https://mail.example.com`）。本地构建也可以在 `mail-vue/.env.release.local` 中设置同名变量。
+- 样式、代码和帮助内容随 Worker 的新版静态资源一起发布。通过 GitHub Actions 更新已有站点时，沿用原来的 Worker 名称、`D1_DATABASE_ID`、`KV_NAMESPACE_ID`，以及已有的 `R2_BUCKET_NAME`，以继续使用现有数据。网页内保存的系统设置无需重新发布。
+
 ## 项目展示
 
 | ![](/doc/demo/demo.jpg)  | ![](/doc/demo/demo1.jpg) |

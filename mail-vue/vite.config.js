@@ -5,6 +5,7 @@ import AutoImport from 'unplugin-auto-import/vite'
 import Components from 'unplugin-vue-components/vite'
 import {ElementPlusResolver} from 'unplugin-vue-components/resolvers'
 import {VitePWA} from 'vite-plugin-pwa';
+import {siteSeo} from './build/site-seo.js';
 
 export default defineConfig(({mode}) => {
     const env = loadEnv(mode, process.cwd(), 'VITE')
@@ -15,18 +16,23 @@ export default defineConfig(({mode}) => {
             hmr: true,
         },
         base: env.VITE_STATIC_URL || '/',
-        plugins: [vue(),
+        plugins: [vue(), siteSeo(env.VITE_SITE_URL),
             VitePWA({
                 injectRegister: 'script-defer',
                 manifest: {
-                    name: env.VITE_PWA_NAME,
-                    short_name: env.VITE_PWA_NAME,
+                    name: env.VITE_PWA_NAME || '栖信邮 · Qixin Mail',
+                    short_name: env.VITE_PWA_NAME || '栖信邮',
                     background_color: '#FFFFFF',
                     theme_color: '#FFFFFF',
                     icons: [
                         {
-                            src: 'mail-pwa.png',
+                            src: 'qixin-icon-192.png',
                             sizes: '192x192',
+                            type: 'image/png',
+                        },
+                        {
+                            src: 'qixin-icon-512.png',
+                            sizes: '512x512',
                             type: 'image/png',
                         }
                     ],
@@ -52,6 +58,12 @@ export default defineConfig(({mode}) => {
             }
         },
         build: {
+            rollupOptions: {
+                input: {
+                    app: path.resolve(__dirname, 'index.html'),
+                    help: path.resolve(__dirname, 'help/index.html'),
+                },
+            },
             target: 'es2022',
             outDir: env.VITE_OUT_DIR || 'dist',
             emptyOutDir: true,

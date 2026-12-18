@@ -6,7 +6,7 @@ import {cvtR2Url} from "@/utils/convert.js";
 
 const routes = [
     {
-        path: '/',
+        path: '/mail',
         name: 'layout',
         redirect: '/inbox',
         component: () => import('@/layout/index.vue'),
@@ -59,7 +59,8 @@ const routes = [
         redirect: '/inbox/messages'
     },
     {
-        path: '/login',
+        path: '/',
+        alias: '/login',
         name: 'login',
         component: () => import('@/views/login/index.vue')
     },
@@ -104,17 +105,17 @@ router.beforeEach((to, from, next) => {
 
     const token = localStorage.getItem('token')
 
-    if (!token && !to.path.startsWith('/login')) {
+    if (!token && to.name !== 'login') {
         return next({name: 'login'})
     }
 
-    if (!token && to.path.startsWith('/login')) {
+    if (!token && to.name === 'login') {
         loadBackground(next)
         return
     }
 
-    if (token && to.path.startsWith('/login')) {
-        return next(from.path)
+    if (token && to.name === 'login') {
+        return next({name: 'email'})
     }
 
     next()
@@ -162,6 +163,12 @@ router.afterEach((to) => {
     }
 
     const uiStore = useUiStore()
+    const settingStore = useSettingStore()
+    document.title = to.path === '/' ? `${settingStore.siteTitle} · 域名邮箱与多账户管理` : settingStore.siteTitle
+    document.documentElement.lang = settingStore.lang === 'en' ? 'en' : 'zh-CN'
+    document.querySelector('meta[name="robots"]')?.setAttribute(
+        'content', to.path === '/' ? 'index, follow' : 'noindex, follow'
+    )
     if (to.meta.menu) {
         if (['content', 'email', 'send'].includes(to.meta.name)) {
             uiStore.accountShow = window.innerWidth > 767;

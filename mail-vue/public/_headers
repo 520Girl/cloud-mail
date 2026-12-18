@@ -8,3 +8,35 @@
   Cache-Control: public, max-age=604800, immutable
 /mail.png
   Cache-Control: public, max-age=604800
+/login*
+  X-Robots-Tag: noindex
+/mail
+  X-Robots-Tag: noindex
+/mail/
+  X-Robots-Tag: noindex
+/inbox*
+  X-Robots-Tag: noindex
+/messages*
+  X-Robots-Tag: noindex
+/starred*
+  X-Robots-Tag: noindex
+/sent*
+  X-Robots-Tag: noindex
+/drafts*
+  X-Robots-Tag: noindex
+/settings*
+  X-Robots-Tag: noindex
+/all-mail*
+  X-Robots-Tag: noindex
+/all-users*
+  X-Robots-Tag: noindex
+/role*
+  X-Robots-Tag: noindex
+/system-settings*
+  X-Robots-Tag: noindex
+/invite-code*
+  X-Robots-Tag: noindex
+/dashboard*
+  X-Robots-Tag: noindex
+/test*
+  X-Robots-Tag: noindex

@@ -1,0 +1,113 @@
+:root {
+  color-scheme: light dark;
+  --canvas: #f6f7fb;
+  --surface: #fff;
+  --ink: #211d3e;
+  --muted: #555972;
+  --line: #e4e6f0;
+  --accent: #5145cd;
+  font: 16px/1.65 "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+a { color: var(--accent); text-underline-offset: .22em; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+
+.site-header, main {
+  width: min(1080px, calc(100% - 36px));
+  margin-inline: auto;
+}
+
+.site-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 18px;
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.button {
+  padding: 8px 15px;
+  border-radius: 9px;
+  background: #5145cd;
+  color: #fff;
+  font-size: .875rem;
+  text-decoration: none;
+}
+
+.intro {
+  padding: clamp(28px, 5vw, 60px);
+  border-radius: 22px;
+  background: radial-gradient(ellipse at 98% 5%, #574cb5, transparent 52%), #25204e;
+  color: #fff;
+}
+
+h1, h2 { margin: 0; line-height: 1.2; }
+h1 { font-size: clamp(2rem, 6vw, 3.8rem); }
+h2 { font-size: 1.35rem; }
+.intro p { margin: 12px 0 0; color: #e3dcff; }
+
+.guide {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  gap: 24px;
+  margin: 24px 0 56px;
+}
+
+nav {
+  position: sticky;
+  top: 16px;
+  display: grid;
+  align-self: start;
+  gap: 3px;
+  padding: 12px;
+}
+
+nav a {
+  padding: 7px 10px;
+  border-radius: 8px;
+  text-decoration: none;
+}
+
+nav a:hover { background: var(--surface); text-decoration: underline; }
+.articles { display: grid; gap: 14px; }
+
+section {
+  padding: clamp(20px, 4vw, 32px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  scroll-margin-top: 20px;
+}
+
+section p, section ol { margin: 12px 0 0; color: var(--muted); }
+section ol { padding-inline-start: 1.45em; margin-bottom: 12px; }
+li + li { margin-top: 8px; }
+
+@media (max-width: 640px) {
+  .guide { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  nav { position: static; display: flex; flex-wrap: wrap; padding: 0; }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #191925;
+    --surface: #232337;
+    --ink: #f5f2ff;
+    --muted: #c4bdd5;
+    --line: #42405c;
+    --accent: #c9beff;
+  }
+}

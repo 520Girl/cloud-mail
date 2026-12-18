@@ -545,8 +545,8 @@ path[fill="#ffdda1"] {
 <style scoped lang="scss">
 .account-box {
 
-  border-right: 1px solid var(--el-border-color) !important;
-  background-color: var(--el-bg-color);
+  border-right: 1px solid var(--mail-border);
+  background-color: var(--mail-canvas);
   height: 100%;
   overflow: hidden;
 
@@ -606,17 +606,17 @@ path[fill="#ffdda1"] {
 
   .item {
     background-color: var(--el-bg-color);
-    border-radius: 8px;
-    padding: 10px;
-    margin-bottom: 11px;
-    margin-left: 10px;
-    margin-right: 10px;
+    border: 1px solid var(--mail-border);
+    border-radius: 11px;
+    padding: 12px;
+    margin: 0 12px 9px;
+    box-shadow: none;
     cursor: pointer;
 
     .account {
-      font-weight: 400;
-      font-size: 15px;
-      margin-bottom: 20px;
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 10px;
       overflow: hidden;
       white-space: nowrap;
       text-overflow: ellipsis;
@@ -626,7 +626,7 @@ path[fill="#ffdda1"] {
       display: flex;
       justify-content: space-between;
       font-size: 12px;
-      color: #888;
+      color: var(--mail-muted);
 
       .settings {
         display: flex;
@@ -651,6 +651,7 @@ path[fill="#ffdda1"] {
 
   .item-choose {
     background: var(--choose-account-background);
+    border-color: var(--el-color-primary-light-7);
   }
 }
 

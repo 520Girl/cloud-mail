@@ -38,7 +38,7 @@
                         :key="keyCount"
         >
           <template #default="{ data: item, index }" >
-            <div :class="['email-row', props.type, { 'right-checked': item.rightChecked }]"
+            <div :class="['email-row', props.type, { 'right-checked': item.rightChecked, 'is-unread': item.unread === EmailUnreadEnum.UNREAD && showUnread }]"
                  :data-checked="item.checked"
                  @click="jumpDetails(item)"
                  v-if="!item.expand"
@@ -1057,6 +1057,9 @@ function renderHighlight(value) {
   position: relative;
   transition: background 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
   height: 48px;
+  &.is-unread {
+    background-color: var(--mail-canvas);
+  }
   @media (max-width: 1366px) {
     height: 83px;
   }
@@ -1196,6 +1199,8 @@ function renderHighlight(value) {
       .phone-time {
         font-weight: normal;
         font-size: 12px;
+        color: var(--mail-muted);
+        font-variant-numeric: tabular-nums;
         @media (min-width: 1367px) {
           display: none;
         }
@@ -1251,7 +1256,10 @@ function renderHighlight(value) {
         height: 20px;
         line-height: 20px;
         font-size: 14px;
-        color: var(--el-text-color-primary);
+        color: var(--mail-accent-ink);
+        background: var(--mail-accent-surface);
+        padding-inline: 6px;
+        border-radius: 5px;
         overflow: hidden;
         white-space: nowrap;
         text-overflow: ellipsis;
@@ -1283,6 +1291,8 @@ function renderHighlight(value) {
   .email-right {
     text-align: right;
     font-size: 12px;
+    color: var(--mail-muted);
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
     display: flex;
     padding-left: 15px;

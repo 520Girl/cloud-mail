@@ -60,8 +60,6 @@ onBeforeUnmount(() => {
 }
 
 .aside-show {
-  -webkit-box-shadow: var(--aside-right-border);
-  box-shadow: var(--aside-right-border);
   transform: translateX(0);
   transition: all 100ms ease;
   z-index: 101;
@@ -71,7 +69,8 @@ onBeforeUnmount(() => {
     left: 0;
     z-index: 101;
     height: 100%;
-    background: var(--el-bg-color);
+    background: var(--mail-sidebar);
+    box-shadow: 14px 0 35px #100d3440;
   }
 }
 
@@ -102,8 +101,8 @@ onBeforeUnmount(() => {
 
 .el-header {
   background: var(--el-bg-color);
-  border-bottom: solid 1px var(--el-border-color);
-  padding: 0 0 0 0;
+  border-bottom: 1px solid var(--mail-border);
+  padding: 0;
   @media (max-width: 767px) {
     height: 50px;
   }
