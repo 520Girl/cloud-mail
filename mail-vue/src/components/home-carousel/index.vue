@@ -102,11 +102,12 @@ watch(canPlay, (value, _previous, cleanup) => {
 
 <style scoped>
 .home-carousel {
+  --carousel-control: #142b27ef;
   position: absolute;
   inset: 0;
   z-index: 0;
   isolation: isolate;
-  background: #252050;
+  background: #20352e;
 }
 
 .slide-frame, .slide-frame::after {
@@ -121,7 +122,7 @@ watch(canPlay, (value, _previous, cleanup) => {
 .slide-frame::after {
   content: "";
   pointer-events: none;
-  background: linear-gradient(0deg, #11102566, transparent 27%);
+  background: linear-gradient(0deg, #101a1866, transparent 27%);
 }
 
 .slide {
@@ -138,8 +139,8 @@ watch(canPlay, (value, _previous, cleanup) => {
   place-content: center;
   justify-items: center;
   gap: 16px;
-  background: radial-gradient(ellipse at 55% 40%, #4c428d, transparent 62%), #252050;
-  color: #e5e2ff;
+  background: #20352e;
+  color: #eef5ef;
   font-size: 14px;
 }
 
@@ -166,7 +167,7 @@ watch(canPlay, (value, _previous, cleanup) => {
   padding: 0 12px;
   border: 1px solid #ffffff4d;
   border-radius: 8px;
-  background: #24213bdb;
+  background: var(--carousel-control);
   color: #fff;
   font-size: 13px;
   font-weight: 600;
@@ -189,12 +190,12 @@ watch(canPlay, (value, _previous, cleanup) => {
   height: 40px;
   border: 1px solid #ffffff40;
   border-radius: 8px;
-  background: #24213bdb;
+  background: var(--carousel-control);
   color: #fff;
   cursor: pointer;
 }
 
-.control-button:hover, .play-control:hover, .slide-link:hover .link-indicator { background: #373069; }
+.control-button:hover, .play-control:hover, .slide-link:hover .link-indicator { background: #2a5347; }
 
 .controls button:focus-visible {
   outline: 2px solid #fff;
@@ -229,7 +230,7 @@ watch(canPlay, (value, _previous, cleanup) => {
   align-items: center;
   min-height: 40px;
   border-radius: 8px;
-  background: #24213bdb;
+  background: var(--carousel-control);
 }
 
 .slide-count {
@@ -252,7 +253,7 @@ watch(canPlay, (value, _previous, cleanup) => {
   width: 6px;
   height: 6px;
   border-radius: 4px;
-  background: #dbd6f4a6;
+  background: #dae9e0b3;
   content: "";
 }
 

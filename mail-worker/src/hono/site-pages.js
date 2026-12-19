@@ -1,6 +1,7 @@
 import { listPublishedArticles, readPublishedArticle, readSiteSettings } from '../service/site-content-service.js';
+import { siteBrand } from '../const/site-brand.js';
 
-const helpTitle = '邮箱文章 · 栖信邮';
+const helpTitle = `邮箱文章 · ${siteBrand}`;
 const helpDescription = '学习如何接入自定义域名邮箱、排查收件问题和配置邮件转发。';
 const scalarEscapes = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const escapeMarkup = (value) => String(value).replace(/[&<>"']/g, (character) => scalarEscapes[character]);
@@ -27,15 +28,19 @@ function responseFor(request, body, contentType, status = 200, otherHeaders = {}
 }
 
 function pageWithMetadata(request, template, metadata, decorate = (rewriter) => rewriter, status = 200) {
-	const { title, description, canonical, image, article } = metadata;
+	const { title, description, canonical, image, article, websiteName } = metadata;
 	const meta = [
 		`<link rel="canonical" href="${escapeMarkup(canonical)}">`,
 		`<meta property="og:url" content="${escapeMarkup(canonical)}">`,
 		`<meta property="og:image" content="${escapeMarkup(image)}">`,
 		'<meta name="twitter:card" content="summary_large_image">',
 	];
+	const schemas = [];
+	if (websiteName) {
+		schemas.push({ '@context': 'https://schema.org', '@type': 'WebSite', name: websiteName, url: canonical });
+	}
 	if (article) {
-		const schema = {
+		schemas.push({
 			'@context': 'https://schema.org',
 			'@type': 'BlogPosting',
 			mainEntityOfPage: canonical,
@@ -43,8 +48,10 @@ function pageWithMetadata(request, template, metadata, decorate = (rewriter) => 
 			description: article.description,
 			datePublished: article.publishedAt,
 			dateModified: article.updatedAt,
-			publisher: { '@type': 'Organization', name: '栖信邮' },
-		};
+			publisher: { '@type': 'Organization', name: siteBrand },
+		});
+	}
+	for (const schema of schemas) {
 		meta.push(`<script type="application/ld+json">${JSON.stringify(schema).replace(/</g, '\\u003c')}</script>`);
 	}
 
@@ -61,6 +68,11 @@ function pageWithMetadata(request, template, metadata, decorate = (rewriter) => 
 	if (description) {
 		rewriter = rewriter.on('meta[name="description"], meta[property="og:description"]', {
 			element(element) { element.setAttribute('content', description); },
+		});
+	}
+	if (websiteName) {
+		rewriter = rewriter.on('meta[property="og:site_name"]', {
+			element(element) { element.setAttribute('content', websiteName); },
 		});
 	}
 	if (article) {
@@ -104,7 +116,7 @@ async function renderHelp(request, env, origin, slug) {
 		: helpDescription;
 	const content = missing ? '' : article ? helpDetail(article) : helpList(await listPublishedArticles(env));
 	const metadata = {
-		title: missing ? '文章未找到 · 栖信邮' : article ? article.seoTitle || article.title : helpTitle,
+		title: missing ? `文章未找到 · ${siteBrand}` : article ? article.seoTitle || article.title : helpTitle,
 		description,
 		canonical: new URL(slug ? articlePath(slug) : '/help/', origin).href,
 		image: new URL('/qixin-share.png', origin).href,
@@ -135,6 +147,7 @@ async function renderHome(request, env, origin) {
 	return pageWithMetadata(request, template, {
 		title: settings.seoTitle,
 		description: settings.seoDescription,
+		websiteName: settings.homeBrand || siteBrand,
 		canonical: new URL('/', origin).href,
 		image: new URL(settings.shareImage || '/qixin-share.png', origin).href,
 	}, (rewriter) => {
@@ -143,12 +156,13 @@ async function renderHome(request, env, origin) {
 				element.append(`<script type="application/json" id="site-content-data">${siteData}</script>`, { html: true });
 			},
 		});
-		if (settings.homeHeadline || settings.homeDescription) {
+		if (settings.homeBrand || settings.homeHeadline || settings.homeDescription) {
 			rewriter.on('noscript[data-home-fallback]', {
 				element(element) {
+					const brand = escapeMarkup(settings.homeBrand || siteBrand);
 					const headline = escapeMarkup(settings.homeHeadline || '自定义域名，多邮箱集中收发。');
 					const description = escapeMarkup(settings.homeDescription || '在一个工作台切换邮箱、搜索邮件并设置转发。');
-					element.setInnerContent(`<style>#loading-first{display:none}</style><main><h1>栖信邮</h1><p>${headline}</p><p>${description}</p><p><a href="/help/">帮助中心</a> · <a href="/contact/">联系我们</a> · <a href="/terms/">服务协议</a> · <a href="/privacy/">隐私政策</a></p></main>`, { html: true });
+					element.setInnerContent(`<style>#loading-first{display:none}</style><main><h1>${brand}</h1><p>${headline}</p><p>${description}</p><p><a href="/help/">帮助中心</a> · <a href="/contact/">联系我们</a> · <a href="/terms/">服务协议</a> · <a href="/privacy/">隐私政策</a></p></main>`, { html: true });
 				},
 			});
 		}

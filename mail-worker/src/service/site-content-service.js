@@ -1,5 +1,6 @@
 import BizError from '../error/biz-error';
 import fileUtils from '../utils/file-utils';
+import { replaceLegacyBrand } from '../const/site-brand.js';
 import { runJsonModel } from './ai-service.js';
 import r2Service from './r2-service';
 import { starterArticles } from './site-content-seed.js';
@@ -26,6 +27,8 @@ const emptySettings = {
 	shareImage: '',
 	slides: [],
 };
+const brandedSettings = ['seoTitle', 'seoDescription', 'homeBrand', 'homeHeadline', 'homeDescription', 'loginHint'];
+const starterArticleSlugs = new Set(starterArticles.map(article => article.slug));
 const imagePath = /^\/static\/site-content\/[a-f0-9]{32}\.(?:jpe?g|png|webp)$/;
 const articleSlug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const articleSummaryFields = `id, slug, title, seo_title AS seoTitle, description,
@@ -81,7 +84,9 @@ async function withContentTables(env, operation) {
 async function getSettings(env) {
 	const row = await withContentTables(env, db => db.prepare('SELECT settings FROM site_content_settings WHERE id = 1').first());
 	const stored = JSON.parse(row?.settings ?? '{}') ?? {};
-	return Object.fromEntries(Object.entries(emptySettings).map(([key, fallback]) => [key, stored[key] ?? fallback]));
+	const settings = Object.fromEntries(Object.entries(emptySettings).map(([key, fallback]) => [key, stored[key] ?? fallback]));
+	for (const key of brandedSettings) settings[key] = replaceLegacyBrand(settings[key]);
+	return settings;
 }
 
 export async function readSiteSettings(env) {
@@ -89,20 +94,30 @@ export async function readSiteSettings(env) {
 	return { ...settings, slides: settings.slides.filter(slide => slide.enabled) };
 }
 
+function refreshStarterBrand(article) {
+	if (!article || !starterArticleSlugs.has(article.slug)) return article;
+	const updated = { ...article };
+	for (const key of ['title', 'seoTitle', 'description', 'body']) {
+		if (typeof updated[key] === 'string') updated[key] = replaceLegacyBrand(updated[key]);
+	}
+	return updated;
+}
+
 export async function listPublishedArticles(env) {
 	const { results } = await withContentTables(env, db => db.prepare(`
 		SELECT slug, title, seo_title AS seoTitle, description, published_at AS publishedAt, updated_at AS updatedAt
 		FROM site_content_articles WHERE published = 1 ORDER BY published_at DESC, id DESC
 	`).all());
-	return results;
+	return results.map(refreshStarterBrand);
 }
 
-export function readPublishedArticle(env, slug) {
+export async function readPublishedArticle(env, slug) {
 	if (typeof slug !== 'string' || slug.length > 96 || !articleSlug.test(slug)) return null;
-	return withContentTables(env, db => db.prepare(`
+	const article = await withContentTables(env, db => db.prepare(`
 		SELECT slug, title, seo_title AS seoTitle, description, body, published_at AS publishedAt, updated_at AS updatedAt
 		FROM site_content_articles WHERE slug = ? AND published = 1
 	`).bind(slug).first());
+	return refreshStarterBrand(article);
 }
 
 function readText(value, label, limit, required = false) {
@@ -160,7 +175,7 @@ function readArticleId(value) {
 }
 
 function adminArticle(row) {
-	return { ...row, published: row.published === 1 };
+	return { ...refreshStarterBrand(row), published: row.published === 1 };
 }
 
 async function requestArticleAI(env, system, user, maxTokens) {

@@ -19,7 +19,7 @@ export function siteSeo(siteUrl) {
                 { tag: 'link', attrs: { rel: 'canonical', href: canonical } },
                 { tag: 'meta', attrs: { property: 'og:url', content: canonical } },
                 { tag: 'meta', attrs: { property: 'og:image', content: image } },
-                { tag: 'meta', attrs: { property: 'og:image:alt', content: 'Qixin Mail' } },
+                { tag: 'meta', attrs: { property: 'og:image:alt', content: 'AiresX 邮箱' } },
                 { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
             ]
         },

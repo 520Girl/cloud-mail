@@ -20,8 +20,8 @@ export default defineConfig(({mode}) => {
             VitePWA({
                 injectRegister: 'script-defer',
                 manifest: {
-                    name: env.VITE_PWA_NAME || '栖信邮 · Qixin Mail',
-                    short_name: env.VITE_PWA_NAME || '栖信邮',
+                    name: env.VITE_PWA_NAME || 'AiresX 邮箱',
+                    short_name: env.VITE_PWA_NAME || 'AiresX 邮箱',
                     background_color: '#FFFFFF',
                     theme_color: '#FFFFFF',
                     icons: [

@@ -6,19 +6,22 @@
     <section v-if="!background" class="login-art" :class="{ 'has-slides': slides.length }" :aria-label="homeHeadline">
       <home-carousel v-if="slides.length" :slides="slides" />
       <div v-else class="art-copy">
-        <div class="art-brand"><img :src="brandMark" alt="" width="33" height="33"> {{ siteContent.homeBrand || 'Qixin Mail' }}</div>
-        <h2>{{ homeHeadline }}</h2>
+        <div class="art-brand"><img :src="brandMark" alt="" width="33" height="33"> {{ siteContent.homeBrand || brandName }}</div>
+        <h2><span v-for="(part, index) in headlineParts" :key="index">{{ part }}</span></h2>
         <p>{{ siteContent.homeDescription || $t('brandDescription') }}</p>
       </div>
       <div v-if="!slides.length" class="art-illustration" aria-hidden="true">
-        <div class="envelope"></div>
+        <svg class="envelope" viewBox="0 0 244 156" fill="none">
+          <rect x="1" y="1" width="242" height="154" rx="12" stroke="currentColor" />
+          <path d="M5 7 239 149 M239 7 5 149" stroke="currentColor" />
+        </svg>
       </div>
     </section>
     <div class="form-wrapper">
       <div class="container">
-        <div class="login-brand" :class="{ 'with-brand-wordmark': slides.length }">
-          <img :src="brandMark" alt="" width="50" height="50">
-          <span v-if="slides.length">{{ siteContent.homeBrand || 'Qixin Mail' }}</span>
+        <div class="login-brand">
+          <img :src="brandMark" alt="" width="44" height="44">
+          <span v-if="slides.length && siteContent.homeBrand && siteContent.homeBrand !== settingStore.siteTitle">{{ siteContent.homeBrand }}</span>
         </div>
         <h1 class="form-title">{{ settingStore.siteTitle }}</h1>
         <div v-if="slides.length" class="login-home-copy">
@@ -209,7 +212,7 @@ import {oauthBindUser, oauthLinuxDoLogin, oauthGithubLogin, oauthGoogleLogin} fr
 import {reloadTurnstileScript} from "@/utils/turnstile-script.js";
 import loading from "@/components/loading/index.vue";
 import AuthConsent from "@/components/auth-consent/index.vue";
-import {brandMark, helpPath} from "@/brand.js";
+import {brandMark, brandName, helpPath} from "@/brand.js";
 import http from "@/axios/index.js";
 import homeCarousel from "@/components/home-carousel/index.vue";
 
@@ -232,6 +235,12 @@ const bindAgreed = ref(false)
 const siteContent = ref(JSON.parse(document.getElementById('site-content-data')?.textContent || '{}'))
 const slides = computed(() => siteContent.value.slides || [])
 const homeHeadline = computed(() => siteContent.value.homeHeadline || t('brandHeadline'))
+const headlineParts = computed(() => {
+  const headline = homeHeadline.value
+  const comma = headline.indexOf('，')
+  if (comma < 0 || comma === headline.length - 1) return [headline]
+  return [headline.slice(0, comma + 1), headline.slice(comma + 1)]
+})
 const publicSecurityUrl = computed(() => {
   const code = siteContent.value.publicSecurityFiling?.match(/\b\d{14}\b/)?.[0]
   return code ? `https://beian.mps.gov.cn/#/query/webSearch?code=${code}` : 'https://beian.mps.gov.cn/'
@@ -744,6 +753,18 @@ function submitRegister() {
 <style lang="scss" scoped>
 
 .login-page {
+  --mail-canvas: #f7f8f5;
+  --mail-muted: #53615c;
+  --mail-border: #d7dfd9;
+  --mail-accent-ink: #205a4e;
+  --mail-accent-surface: #e6eee8;
+  --mail-focus: #296d5a;
+  --el-color-primary: #23574e;
+  --hero-surface: #e9efe9;
+  --hero-ink: #18332d;
+  --hero-line: #b0c3b7;
+  --submit-hover: #31695d;
+  --submit-active: #19483f;
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(400px, 44%);
@@ -761,6 +782,21 @@ function submitRegister() {
     gap: 10px;
     padding: 12px;
   }
+}
+
+:global(.dark) .login-page {
+  --mail-canvas: #171e1c;
+  --mail-muted: #b5c3bc;
+  --mail-border: #3a4b45;
+  --mail-accent-ink: #a6d9c1;
+  --mail-accent-surface: #293c35;
+  --mail-focus: #9bd9bf;
+  --el-color-primary: #286354;
+  --hero-surface: #20352e;
+  --hero-ink: #eef5ef;
+  --hero-line: #637e71;
+  --submit-hover: #347765;
+  --submit-active: #1e4e41;
 }
 
 .login-page.custom-background {
@@ -814,46 +850,17 @@ function submitRegister() {
   overflow: hidden;
   min-height: min(640px, calc(100svh - 64px));
   padding: clamp(28px, 4.5vw, 76px);
-  color: #fff;
-  border-radius: 24px;
-  background:
-    radial-gradient(ellipse at 25% 25%, #574cb5 0%, transparent 47%),
-    radial-gradient(ellipse at 86% 82%, #4d3b9e 0%, transparent 51%),
-    linear-gradient(135deg, #221e50, #24204e 55%, #35307a);
-
-  &::before {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    content: "";
-    background: radial-gradient(circle, #e2dbff 1px, transparent 1.5px) 0 0 / 23px 23px;
-    opacity: .19;
-    mask-image: linear-gradient(145deg, #000, transparent 60%, #000);
-  }
-
-  &::after {
-    position: absolute;
-    left: 22%;
-    top: 30%;
-    width: 82%;
-    aspect-ratio: 1;
-    border: 1px solid #ded5ff32;
-    border-radius: 50%;
-    box-shadow: 0 0 0 40px #ded5ff12, 0 0 0 80px #ded5ff0c;
-    content: "";
-    z-index: -1;
-  }
+  color: var(--hero-ink);
+  border: 1px solid var(--mail-border);
+  border-radius: 14px;
+  background: var(--hero-surface);
 
   @media (max-width: 767px) {
     min-height: 0;
     padding: 22px;
-    border-radius: 18px;
-    grid-template-columns: minmax(0, 1fr) auto;
+    border-radius: 12px;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto;
-
-    &::after {
-      width: 45%;
-    }
   }
 }
 
@@ -864,23 +871,29 @@ function submitRegister() {
 
   h2 {
     max-width: 14ch;
-    margin: clamp(22px, 4vw, 64px) 0 12px;
-    font-size: clamp(29px, 4.5vw, 64px);
+    margin: clamp(28px, 5vw, 72px) 0 14px;
+    font-size: clamp(30px, 4.25vw, 62px);
     font-weight: 700;
     letter-spacing: -.04em;
-    line-height: 1.08;
+    line-height: 1.16;
+  }
+
+  h2 span {
+    display: inline-block;
+    max-width: 100%;
   }
 
   p {
     max-width: 29rem;
-    color: #e2dcfa;
+    color: var(--mail-muted);
     font-size: clamp(14px, 1.4vw, 17px);
     line-height: 1.6;
+    text-wrap: pretty;
   }
 
   @media (max-width: 767px) {
     h2 {
-      margin: 14px 0 8px;
+      margin: 0 0 8px;
       font-size: clamp(22px, 4vw, 30px);
     }
   }
@@ -889,8 +902,6 @@ function submitRegister() {
 .login-art.has-slides {
   display: block;
   padding: 0;
-
-  &::before, &::after { display: none; }
 
   @media (max-width: 767px) {
     min-height: clamp(215px, 58vw, 310px);
@@ -903,54 +914,31 @@ function submitRegister() {
   gap: 9px;
   font-size: 15px;
   font-weight: 650;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--hero-line);
+
+  @media (max-width: 767px) {
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+  }
 }
 
 .art-illustration {
   display: grid;
-  align-items: center;
+  align-items: end;
   justify-items: end;
-  padding: 28px 6% 0;
+  padding-top: 28px;
+  color: var(--hero-line);
 
   @media (max-width: 767px) {
-    padding: 10px 0 0 16px;
-  }
-
-  @media (max-width: 380px) {
     display: none;
   }
 }
 
 .envelope {
-  position: relative;
-  isolation: isolate;
-  width: clamp(140px, 23vw, 340px);
-  aspect-ratio: 1.46;
-  overflow: hidden;
-  transform: rotate(-12deg);
-  border: 1px solid #ede8ffb3;
-  border-radius: clamp(12px, 2vw, 26px);
-  background: linear-gradient(145deg, #dcd1ff, #9180e6);
-  box-shadow: -10px 18px 0 #b0a0ff27, 0 35px 80px #100a42a8;
-
-  &::before {
-    position: absolute;
-    inset: 29% 0 0;
-    content: "";
-    background: linear-gradient(155deg, #e9e1ff, #a99af1);
-    clip-path: polygon(0 100%, 50% 0, 100% 100%);
-  }
-
-  &::after {
-    position: absolute;
-    inset: 0 0 32%;
-    content: "";
-    background: linear-gradient(165deg, #f5f1ff, #c4b7ff);
-    clip-path: polygon(0 0, 100% 0, 53% 100%, 47% 100%);
-  }
-
-  @media (max-width: 767px) {
-    width: clamp(88px, 21vw, 140px);
-  }
+  width: clamp(136px, 21vw, 278px);
+  max-width: 80%;
+  height: auto;
 }
 
 .custom-background .form-wrapper {
@@ -971,8 +959,17 @@ function submitRegister() {
   .btn {
     width: 100%;
     height: 44px;
-    border-radius: 10px;
+    border-radius: 8px;
     font-weight: 600;
+  }
+
+  .btn.el-button--primary {
+    --el-button-bg-color: var(--el-color-primary);
+    --el-button-border-color: var(--el-color-primary);
+    --el-button-hover-bg-color: var(--submit-hover);
+    --el-button-hover-border-color: var(--submit-hover);
+    --el-button-active-bg-color: var(--submit-active);
+    --el-button-active-border-color: var(--submit-active);
   }
 
   .form-title {
@@ -1058,23 +1055,14 @@ function submitRegister() {
 }
 
 .login-brand {
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  margin-bottom: 21px;
-  border-radius: 15px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  color: var(--mail-accent-ink);
+  font-weight: 650;
 
-  &.with-brand-wordmark {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: auto;
-    color: var(--mail-accent-ink);
-    font-weight: 650;
-
-    img { flex: 0 0 auto; }
-  }
+  img { flex: 0 0 auto; }
 }
 
 :deep(.el-select-dropdown__item) {
