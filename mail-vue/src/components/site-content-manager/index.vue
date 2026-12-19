@@ -188,6 +188,10 @@
               <el-button type="primary" plain :disabled="!!busy" @click="newArticle()">{{ t('newArticle') }}</el-button>
             </div>
 
+            <details :open="libraryOpen" class="article-library-panel" @toggle="libraryOpen = $event.target.open">
+              <summary>{{ t('articleLibrary') }}</summary>
+              <ArticleLibrary ref="articleLibrary" :disabled="!!busy" @select="editArticle" @loaded="cacheArticleRows" />
+            </details>
             <div class="article-layout">
               <aside class="article-sidebar" :aria-label="t('articleTools')">
                 <section class="automation-panel">
@@ -239,17 +243,6 @@
                     <p v-if="!aiAvailable" class="details">{{ t('aiUnavailable') }}</p>
                   </el-form>
                 </section>
-                <div class="articles">
-                  <p class="empty-list" v-if="articles.length === 0">{{ t('noArticles') }}</p>
-                  <button
-                    v-for="item in articles" :key="item.id" type="button" class="article-option"
-                    :disabled="!!busy" :aria-pressed="article.id === item.id"
-                    @click="editArticle(item.id)"
-                  >
-                    <span>{{ item.title }}</span>
-                    <small :class="{published: item.published}">{{ languageLabel(item.language) }} · {{ t(item.published ? 'published' : 'draft') }}</small>
-                  </button>
-                </div>
               </aside>
 
               <div class="article-editor" v-loading="busy === 'article'">
@@ -261,7 +254,7 @@
                       </el-select>
                     </el-form-item>
                     <el-form-item :label="t('translationOf')">
-                      <el-select v-model="article.translationOf" filterable clearable :aria-label="t('translationOf')" @clear="article.translationOf = null">
+                      <el-select v-model="article.translationOf" filterable remote :remote-method="lookupTranslations" clearable :aria-label="t('translationOf')" @clear="article.translationOf = null">
                         <el-option v-for="item in translationChoices" :key="item.id" :value="item.id" :label="languageLabel(item.language) + ' · ' + item.title" />
                       </el-select>
                       <p class="details">{{ t('translationLinkHint') }}</p>
@@ -269,6 +262,20 @@
                   </div>
                   <section v-if="article.id" class="review-panel">
                     <h3>{{ t('translations') }}</h3>
+                    <p class="details">{{ t('workflowHint') }}</p>
+                    <div class="button-row">
+                      <el-tag v-for="language in articleLanguages" :key="language.code" :type="workflowVersion(language.code)?.reviewed && workflowVersion(language.code)?.sourceCurrent ? 'success' : 'info'">
+                        {{ language.label }} · {{ workflowLabel(language.code) }}
+                      </el-tag>
+                    </div>
+                    <div class="button-row">
+                      <el-button v-if="article.language === 'zh'" type="primary" plain :disabled="!!busy || articleChanged || !aiAvailable"
+                        :loading="busy === 'translateAll'" @click="confirmChineseAndTranslate">{{ t('confirmChineseTranslate') }}</el-button>
+                      <el-button v-else :disabled="!!busy || articleChanged" @click="reviewCurrentArticle">{{ t('reviewCurrentLanguage') }}</el-button>
+                      <el-button type="success" :disabled="!!busy || articleChanged || !currentGroup?.canPublish" @click="publishFourLanguages">{{ t('publishFourLanguages') }}</el-button>
+                    </div>
+                    <p v-if="translationProgress" class="details" role="status">{{ translationProgress }}</p>
+                    <p v-for="failure in translationFailures" :key="failure.language" class="details" role="alert">{{ languageLabel(failure.language) }}：{{ failure.message }}</p>
                     <div class="button-row">
                       <el-button v-for="item in articleTranslations" :key="item.id" :disabled="!!busy" @click="editArticle(item.id)">
                         {{ languageLabel(item.language) }} · {{ t(item.published ? 'published' : 'draft') }}
@@ -357,8 +364,9 @@
                     </div>
                   </section>
                   <div class="publish-panel">
-                    <el-switch v-model="article.published" :active-text="t('publish')" :aria-label="t('publish')" />
-                    <p class="details">{{ t('publishHint') }}</p>
+                    <el-tag>{{ t(article.published ? 'published' : 'draft') }}</el-tag>
+                    <el-button v-if="article.published" size="small" @click="article.published = false">{{ t('unpublishCurrent') }}</el-button>
+                    <p class="details">{{ t('groupPublishHint') }}</p>
                   </div>
                   <div v-if="article.id || publishedSelection" class="button-row">
                     <el-button
@@ -410,9 +418,14 @@ import {
   saveSiteSettings,
   uploadSiteImage,
   translateSiteArticle,
+  listSiteArticleGroups,
+  getSiteArticleGroup,
+  reviewSiteArticle,
+  publishSiteArticleGroup,
 } from '@/request/site-content.js'
 import {fileToBase64} from '@/utils/file-utils.js'
 import messages from './messages.js'
+import ArticleLibrary from './article-library.vue'
 
 const {locale, t} = useI18n({useScope: 'local', messages})
 const maxSlides = 12
@@ -457,6 +470,12 @@ const imageKind = ref('slide')
 const settings = ref({seoTitle: '', seoDescription: '', seoLocales: copySeoLocales(), shareImage: '', slides: [], ...defaultText})
 let savedSeoLocales = copySeoLocales()
 const articles = ref([])
+const articleLibrary = ref(null)
+const libraryOpen = ref(true)
+const currentGroup = ref(null)
+const translationProgress = ref('')
+const translationFailures = ref([])
+const translationSearch = ref([])
 const article = ref(emptyArticle())
 const savedArticle = ref(emptyArticle())
 const topic = ref('')
@@ -468,12 +487,12 @@ const review = ref(null)
 const revision = ref(null)
 const checkHeading = ref(null)
 const revisionHeading = ref(null)
-const publishedSelection = computed(() => articles.value.find(item => item.id === article.value.id && item.published))
+const publishedSelection = computed(() => currentGroup.value?.versions.find(item => item.id === article.value.id && item.published))
 const articleChanged = computed(() =>
   ['slug', 'title', 'seoTitle', 'description', 'body', 'published', 'language', 'translationOf'].some(key => article.value[key] !== savedArticle.value[key])
 )
-const articleTranslations = computed(() => articles.value.filter(item => item.id !== article.value.id && item.translationGroup === article.value.translationGroup))
-const translationChoices = computed(() => articles.value.filter(item => item.id !== article.value.id && item.language !== article.value.language))
+const articleTranslations = computed(() => (currentGroup.value?.versions || []).filter(item => item.id !== article.value.id))
+const translationChoices = computed(() => [...new Map([...(currentGroup.value?.versions || []), ...translationSearch.value, ...articles.value].map(item => [item.id,item])).values()].filter(item => item.id !== article.value.id && item.language !== article.value.language))
 const canOptimizeArticle = computed(() => Boolean(article.value.title.trim() && article.value.body.trim()))
 const automationStatus = computed(() => {
   const status = automation.value?.lastStatus
@@ -667,6 +686,10 @@ function setArticle(data) {
 async function newArticle() {
   if (articleChanged.value && !await confirmAction(t('discardEdits'))) return
   setArticle(emptyArticle())
+  currentGroup.value = null
+  libraryOpen.value = false
+  translationProgress.value = ''
+  translationFailures.value = []
   topic.value = ''
 }
 
@@ -674,8 +697,11 @@ async function editArticle(id) {
   if (id === article.value.id) return
   if (articleChanged.value && !await confirmAction(t('discardEdits'))) return
   runAction('article', async () => {
-    const data = await getSiteArticle(id)
+    const [data, group] = await Promise.all([getSiteArticle(id), getSiteArticleGroup(id)])
+    currentGroup.value = group
+    cacheArticleRows(group.versions)
     setArticle(data)
+    libraryOpen.value = false
     if (!articles.value.some(item => item.id === data.id)) {
       articles.value.unshift(data)
     }
@@ -733,10 +759,13 @@ function persistArticle() {
 
   runAction('saveArticle', async () => {
     const {id, title, seoTitle, description, body, published, language, translationOf} = current
-    const saved = await saveSiteArticle({id, slug, title, seoTitle, description, body, published, language, translationOf})
+    const saved = await saveSiteArticle({id, slug, title, seoTitle, description, body, published, language, translationOf, expectedVersion: savedArticle.value.version})
+    currentGroup.value = await getSiteArticleGroup(saved.id)
+    cacheArticleRows(currentGroup.value.versions)
     setArticle(saved)
     articles.value = [saved, ...articles.value.filter(item => item.id !== saved.id)]
     ElMessage.success(t(saved.published ? 'articlePublished' : 'articleSaved'))
+    articleLibrary.value?.reload()
   })
 }
 
@@ -748,6 +777,9 @@ async function removeArticle() {
     await deleteSiteArticle(id)
     articles.value = articles.value.filter(item => item.id !== id)
     setArticle(emptyArticle())
+    currentGroup.value = null
+    libraryOpen.value = true
+    articleLibrary.value?.reload()
     topic.value = ''
     ElMessage.success(t('articleDeleted'))
   })
@@ -755,6 +787,84 @@ async function removeArticle() {
 
 function languageLabel(code) {
   return articleLanguages.find(item => item.code === (code || 'zh'))?.label || code
+}
+
+function cacheArticleRows(rows) {
+  // Keep only the visible page and the currently edited translation group in memory.
+  articles.value = [...new Map([...(currentGroup.value?.versions || []), ...rows].map(item => [item.id, item])).values()]
+}
+
+let translationLookup = 0
+async function lookupTranslations(q) {
+  const sequence = ++translationLookup
+  try {
+    const data = await listSiteArticleGroups({q, pageSize: 20})
+    if (sequence === translationLookup) translationSearch.value = data.items.flatMap(item => item.versions)
+  } catch { if (sequence === translationLookup) translationSearch.value = [] }
+}
+
+function workflowVersion(code) { return currentGroup.value?.versions.find(item => item.language === code) }
+function workflowLabel(code) {
+  const item = workflowVersion(code)
+  if (!item) return t('notGenerated')
+  if (!item.sourceCurrent) return t('translationNeedsUpdate')
+  if (item.reviewed) return t(item.published ? 'published' : 'reviewed')
+  return t('awaitingReview')
+}
+
+async function refreshArticleGroup() {
+  if (!article.value.id) return
+  currentGroup.value = await getSiteArticleGroup(article.value.id)
+  cacheArticleRows(currentGroup.value.versions)
+  articleLibrary.value?.reload()
+}
+
+async function confirmChineseAndTranslate() {
+  if (articleChanged.value || article.value.language !== 'zh' || !aiAvailable.value) return
+  if (!await confirmAction(t('confirmChineseTranslateHint'))) return
+  const id = article.value.id
+  await runAction('translateAll', async () => {
+    const confirmed = await reviewSiteArticle(id, article.value.version)
+    setArticle(confirmed)
+    translationFailures.value = []
+    let completed = 0
+    translationProgress.value = t('translationProgress', {done:0})
+    await Promise.all(articleLanguages.filter(item => item.code !== 'zh').map(async ({code}) => {
+      try {
+        await translateSiteArticle(id, code, {sourceVersion: confirmed.version, replaceDraft: true})
+      } catch (error) {
+        translationFailures.value.push({language:code, message:error?.message || t('translationFailedRetry')})
+      } finally {
+        completed++
+        translationProgress.value = t('translationProgress', {done:completed})
+      }
+    }))
+    await refreshArticleGroup()
+    translationProgress.value = t(translationFailures.value.length ? 'translationsPartial' : 'translationsReady')
+  })
+}
+
+async function reviewCurrentArticle() {
+  if (articleChanged.value) return
+  await runAction('reviewLanguage', async () => {
+    const chinese = workflowVersion('zh')
+    const saved = await reviewSiteArticle(article.value.id, article.value.version, chinese?.version)
+    setArticle(saved)
+    await refreshArticleGroup()
+    ElMessage.success(t('reviewed'))
+  })
+}
+
+async function publishFourLanguages() {
+  if (articleChanged.value || !currentGroup.value?.canPublish) return
+  if (!await confirmAction(t('publishFourConfirm'))) return
+  await runAction('publishGroup', async () => {
+    currentGroup.value = await publishSiteArticleGroup(article.value.id, currentGroup.value.versions.map(({id,version}) => ({id,version})))
+    setArticle(await getSiteArticle(article.value.id))
+    cacheArticleRows(currentGroup.value.versions)
+    articleLibrary.value?.reload()
+    ElMessage.success(t('fourPublished'))
+  })
 }
 
 function articleLink(item) {
@@ -782,7 +892,7 @@ async function translateArticle() {
     ElMessage.warning(t('saveBeforeTranslation'))
     return
   }
-  const existing = articles.value.find(item => item.translationGroup === article.value.translationGroup && item.language === translationLanguage.value)
+  const existing = currentGroup.value?.versions.find(item => item.language === translationLanguage.value)
   if (existing) {
     await editArticle(existing.id)
     return
@@ -791,9 +901,11 @@ async function translateArticle() {
   const language = translationLanguage.value
   runAction('translate', async () => {
     const translated = await translateSiteArticle(id, language)
+    currentGroup.value = await getSiteArticleGroup(translated.id)
     articles.value.unshift(translated)
     setArticle(translated)
     ElMessage.success(t('translationSaved'))
+    articleLibrary.value?.reload()
   })
 }
 
@@ -983,6 +1095,7 @@ async function generateDraft() {
 .article-toolbar {
   margin: 2px 0 14px;
 }
+.article-library-panel > summary { cursor: pointer; color: var(--el-color-primary); font-weight: 600; padding: 8px 0 14px; }
 
 .article-toolbar a, .button-row a {
   color: var(--el-color-primary);

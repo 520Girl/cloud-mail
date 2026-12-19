@@ -27,6 +27,22 @@ app.post('/site-content/image', bodyLimit({
 	return c.json(result.ok(await siteContentService.uploadImage(c, await c.req.json())));
 });
 
+app.get('/site-content/articles', async c => {
+	return c.json(result.ok(await siteContentService.listArticleGroups(c.env, c.req.query())));
+});
+
+app.get('/site-content/articles/:id/group', async c => {
+	return c.json(result.ok(await siteContentService.articleGroup(c.env, c.req.param('id'))));
+});
+
+app.post('/site-content/articles/review', async c => {
+	return c.json(result.ok(await siteContentService.reviewArticle(c.env, await c.req.json())));
+});
+
+app.post('/site-content/articles/publish-group', async c => {
+	return c.json(result.ok(await siteContentService.publishArticleGroup(c.env, await c.req.json())));
+});
+
 app.get('/site-content/articles/:id', async c => {
 	return c.json(result.ok(await siteContentService.adminReadArticle(c.env, c.req.param('id'))));
 });

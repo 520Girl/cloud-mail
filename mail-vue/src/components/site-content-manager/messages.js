@@ -1,5 +1,8 @@
+import workflowMessages from './workflow-messages.js'
+
 export default {
     zh: {
+        ...workflowMessages.zh,
         articleLanguage: '文章语言',
         translationOf: '关联原文或同组文章',
         translationLinkHint: '选择同一篇文章的其他语言版本。清空后作为独立文章。',
@@ -7,7 +10,7 @@ export default {
         translationLanguage: '目标语言',
         newTranslation: '手动新建翻译',
         aiTranslate: 'AI 生成翻译草稿',
-        translationDraftHint: '各语言版本单独审核发布，公开页只显示已发布的翻译。',
+        translationDraftHint: '翻译只保存为草稿，四个版本审核通过后可一起发布。公开页只显示已发布的翻译。',
         saveBeforeTranslation: '请先保存当前文章，再创建翻译。',
         translationSaved: '翻译已保存为草稿，请审核后发布。',
         heading: '站点内容',
@@ -129,6 +132,7 @@ export default {
         cancel: '取消',
     },
     en: {
+        ...workflowMessages.en,
         articleLanguage: 'Article language',
         translationOf: 'Related original or translation',
         translationLinkHint: 'Link another language version of this article. Clear to keep this article independent.',
@@ -136,7 +140,7 @@ export default {
         translationLanguage: 'Target language',
         newTranslation: 'Create translation',
         aiTranslate: 'Generate AI translation draft',
-        translationDraftHint: 'Review and publish each language separately. Public pages show published translations.',
+        translationDraftHint: 'Translations are drafts. Review all four versions to publish them together. Only published translations appear publicly.',
         saveBeforeTranslation: 'Save this article before creating a translation.',
         translationSaved: 'Translation saved as a draft. Review it before publishing.',
         heading: 'Site content',

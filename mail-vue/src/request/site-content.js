@@ -28,8 +28,24 @@ export function generateSiteArticle(topic, language = 'zh') {
     return http.post('/site-content/ai', {topic, language}, {timeout: 90000})
 }
 
-export function translateSiteArticle(id, language) {
-    return http.post('/site-content/articles/translate', {id, language}, {timeout: 180000})
+export function translateSiteArticle(id, language, options = {}) {
+    return http.post('/site-content/articles/translate', {id, language, ...options}, {timeout: 180000, noMsg: Boolean(options.sourceVersion)})
+}
+
+export function listSiteArticleGroups(params) {
+    return http.get('/site-content/articles', {params})
+}
+
+export function getSiteArticleGroup(id) {
+    return http.get(`/site-content/articles/${id}/group`)
+}
+
+export function reviewSiteArticle(id, version, sourceVersion) {
+    return http.post('/site-content/articles/review', {id, version, sourceVersion})
+}
+
+export function publishSiteArticleGroup(id, versions) {
+    return http.post('/site-content/articles/publish-group', {id, versions})
 }
 
 export function getSiteArticleAutomation() {

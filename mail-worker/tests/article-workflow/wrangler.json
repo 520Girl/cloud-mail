@@ -1,0 +1,59 @@
+{
+  "name": "article-workflow-local",
+  "main": "./worker.js",
+  "compatibility_date": "2025-06-04",
+  "assets": {
+    "directory": "../../dist",
+    "not_found_handling": "single-page-application",
+    "binding": "assets",
+    "run_worker_first": [
+      "/",
+      "/index.html",
+      "/help",
+      "/help/*",
+      "/terms",
+      "/terms/*",
+      "/privacy",
+      "/privacy/*",
+      "/robots.txt",
+      "/sitemap.xml",
+      "/api/*",
+      "/static/*",
+      "/contact",
+      "/contact/*",
+      "/en",
+      "/en/*",
+      "/ru",
+      "/ru/*",
+      "/ja",
+      "/ja/*"
+    ]
+  },
+  "d1_databases": [
+    {
+      "binding": "db",
+      "database_name": "qixin-content-test",
+      "database_id": "00000000-0000-0000-0000-000000000001"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "id": "99999999999999999999999999999999",
+      "binding": "kv"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "bucket_name": "qixin-content-test",
+      "binding": "r2"
+    }
+  ],
+  "vars": {
+    "domain": [
+      "example.test"
+    ],
+    "jwt_secret": "qixin-local-preview-token-31",
+    "password": "local-preview-only-31",
+    "admin": "admin@example.test"
+  }
+}

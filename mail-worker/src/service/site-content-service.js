@@ -6,6 +6,7 @@ import { runJsonModel } from './ai-service.js';
 import r2Service from './r2-service';
 import { starterArticles } from './site-content-seed.js';
 import { articleQuality, dailyTopics, similarArticleTitle } from './article-editorial.js';
+import { createArticleWorkflow } from './site-article-workflow.js';
 
 const siteTextFields = {
 	seoTitle: ['SEO 标题', 120],
@@ -62,6 +63,10 @@ async function initialize(db) {
 		)`),
 		db.prepare(`CREATE INDEX IF NOT EXISTS idx_site_content_published
 			ON site_content_articles (published, published_at DESC, id DESC)`),
+		db.prepare(`CREATE TABLE IF NOT EXISTS site_content_article_workflow (
+			article_id INTEGER PRIMARY KEY, reviewed_version TEXT,
+			source_id INTEGER, source_version TEXT
+		)`),
 		db.prepare(`CREATE TABLE IF NOT EXISTS site_content_automation (
 			id INTEGER PRIMARY KEY CHECK (id = 1), enabled INTEGER NOT NULL DEFAULT 0
 		)`),
@@ -86,7 +91,7 @@ async function withContentTables(env, operation) {
 		return await operation(env.db);
 	} catch (error) {
 		const message = `${error.message} ${error.cause?.message ?? ''}`;
-		if (!/no such table: (?:main\.)?site_content_(settings|articles|article_locales|automation(?:_runs)?)/i.test(message)) throw error;
+		if (!/no such table: (?:main\.)?site_content_(settings|articles|article_locales|article_workflow|automation(?:_runs)?)/i.test(message)) throw error;
 		await initialize(env.db);
 		return operation(env.db);
 	}
@@ -330,10 +335,8 @@ const imageTypes = {
 const siteContentService = {
 	async adminData(env) {
 		const settings = await getSettings(env);
-		const { results } = await withContentTables(env, db => db.prepare(`
-			SELECT ${articleSummaryFields} FROM site_content_articles ORDER BY updated_at DESC, id DESC
-		`).all());
-		return { settings, articles: results.map(adminArticle), aiAvailable: typeof env.ai?.run === 'function' };
+		const articlePage = await this.listArticleGroups(env, {});
+		return { settings, articlePage, articles: articlePage.items.flatMap(item => item.versions), aiAvailable: typeof env.ai?.run === 'function' };
 	},
 
 	async saveSettings(env, input) {
@@ -394,12 +397,13 @@ const siteContentService = {
 			SELECT ${articleSummaryFields}, body FROM site_content_articles WHERE id = ?
 		`).bind(id).first());
 		if (!row) throw new BizError('文章不存在。', 404);
-		return adminArticle(row);
+		return workflow.detail(env, adminArticle(row));
 	},
 
 	async saveArticle(env, input) {
 		const { slug, title, seoTitle, description, body } = readArticle(input);
 		const previous = input.id == null ? null : await this.adminReadArticle(env, input.id);
+		if (input.expectedVersion && previous?.version !== input.expectedVersion) throw new BizError('文章已被修改，请重新打开后重试。', 409);
 		const language = readLanguage(input.language ?? previous?.language);
 		if (previous?.publishedAt && (slug !== previous.slug || language !== previous.language)) {
 			throw new BizError('已发布过的文章不能修改链接或语言。');
@@ -418,14 +422,16 @@ const siteContentService = {
 				? env.db.prepare(`
 					UPDATE site_content_articles SET slug = ?, title = ?, seo_title = ?, description = ?, body = ?,
 						published = ?, published_at = COALESCE(published_at, ?), updated_at = ?
-					WHERE id = ? AND (published_at IS NULL OR (slug = ? AND
+					WHERE id = ? AND updated_at = ? AND (published_at IS NULL OR (slug = ? AND
 						COALESCE((SELECT language FROM site_content_article_locales WHERE article_id = site_content_articles.id), 'zh') = ?))
 					RETURNING id
-				`).bind(slug, title, seoTitle, description, body, published, published ? now : null, now, previous.id, slug, language)
+				`).bind(slug, title, seoTitle, description, body, published, published ? now : null, now, previous.id, previous.updatedAt, slug, language)
 				: env.db.prepare(`
 					INSERT INTO site_content_articles (slug, title, seo_title, description, body, published, published_at, updated_at)
 					VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
 				`).bind(slug, title, seoTitle, description, body, published, published ? now : null, now);
+			// Ensure the workflow table exists before the transactional save.
+			await withContentTables(env, db => db.prepare('SELECT article_id FROM site_content_article_workflow LIMIT 1').first());
 			const results = await withContentTables(env, db => db.batch([
 				...sourceStatements,
 				statement,
@@ -435,7 +441,10 @@ const siteContentService = {
 					INSERT INTO site_content_article_locales (article_id, language, translation_group)
 					SELECT id, ?, ? FROM site_content_articles WHERE slug = ? AND changes() = 1
 					ON CONFLICT(article_id) DO UPDATE SET language = excluded.language, translation_group = excluded.translation_group
-				`).bind(language, group, slug)
+				`).bind(language, group, slug),
+				db.prepare(`UPDATE site_content_article_workflow SET reviewed_version = NULL
+					WHERE article_id = (SELECT id FROM site_content_articles WHERE slug = ?)
+					AND changes() = 1`).bind(slug)
 			]));
 			const id = results[sourceStatements.length].results[0]?.id;
 			if (!id) throw new BizError('文章已更新或删除，请重新打开后重试。', 409);
@@ -454,12 +463,16 @@ const siteContentService = {
 
 	async translateArticle(env, input) {
 		const source = await this.adminReadArticle(env, input?.id);
+		if (input?.sourceVersion && (source.version !== input.sourceVersion || !source.reviewed)) {
+			throw new BizError('中文原稿已变更或尚未确认，请重新审核中文稿。', 409);
+		}
+		if (input?.sourceVersion && source.language !== 'zh') throw new BizError('请从中文原稿生成三语翻译草稿。');
 		const language = readLanguage(input?.language);
 		if (source.language === language) throw new BizError('请选择与原文不同的翻译语言。');
-		const { articles } = await this.adminData(env);
-		if (articles.some(article => article.translationGroup === source.translationGroup && article.language === language)) {
-			throw new BizError('该语言版本已存在，请打开已有版本。', 409);
-		}
+		const group = await this.articleGroup(env, source.id);
+		const existing = group.versions.find(article => article.language === language);
+		if (existing && input?.sourceVersion && existing.sourceCurrent) return this.adminReadArticle(env, existing.id);
+		if (existing && (!input?.replaceDraft || existing.published)) throw new BizError('该语言版本已存在；已发布版本需先下线，才能重新生成。', 409);
 		const target = articleLanguage(language).label;
 		const translated = readArticleText(await requestArticleAI(env,
 			'你是专业邮箱帮助文档译者。将用户提供的 JSON 文档准确翻译为' + target +
@@ -467,13 +480,19 @@ const siteContentService = {
 			JSON.stringify(readArticleText(source, true)), 12000), true);
 		const suffix = '-' + language;
 		let slug = source.slug.slice(0, 96 - suffix.length).replace(/-+$/, '') + suffix;
-		if (articles.some(article => article.slug === slug)) slug = slug.slice(0, 85).replace(/-+$/, '') + '-' + crypto.randomUUID().slice(0, 8);
-		return this.saveArticle(env, {...translated, slug, language, translationOf: source.id, published: false});
+		if (await env.db.prepare('SELECT id FROM site_content_articles WHERE slug = ?').bind(slug).first()) slug = slug.slice(0, 85).replace(/-+$/, '') + '-' + crypto.randomUUID().slice(0, 8);
+		if ((await this.adminReadArticle(env, source.id)).version !== source.version) throw new BizError('生成期间原稿已变更，请重新确认后重试。', 409);
+		const saved = await this.saveArticle(env, {...translated, id: existing?.id, expectedVersion: existing?.version, slug: existing?.slug || slug, language, translationOf: source.id, published: false});
+		await env.db.prepare(`INSERT INTO site_content_article_workflow (article_id, source_id, source_version)
+			VALUES (?, ?, ?) ON CONFLICT(article_id) DO UPDATE SET source_id = excluded.source_id,
+			source_version = excluded.source_version, reviewed_version = NULL`).bind(saved.id, source.id, source.version).run();
+		return this.adminReadArticle(env, saved.id);
 	},
 
 	async deleteArticle(env, value) {
 		const id = readArticleId(value);
 		await withContentTables(env, db => db.batch([
+			db.prepare('DELETE FROM site_content_article_workflow WHERE article_id = ?').bind(id),
 			db.prepare('DELETE FROM site_content_article_locales WHERE article_id = ?').bind(id),
 			db.prepare('DELETE FROM site_content_articles WHERE id = ?').bind(id)
 		]));
@@ -511,5 +530,11 @@ const siteContentService = {
 		return { ...readArticle(draft), language };
 	}
 };
+
+const workflow = createArticleWorkflow({withContentTables, articleSummaryFields, adminArticle, readArticleId, service: siteContentService});
+siteContentService.listArticleGroups = workflow.list;
+siteContentService.articleGroup = workflow.group;
+siteContentService.reviewArticle = workflow.review;
+siteContentService.publishArticleGroup = workflow.publish;
 
 export default siteContentService;
