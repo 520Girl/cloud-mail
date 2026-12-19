@@ -345,6 +345,7 @@ const en = {
     help: 'Help',
     helpCenter: 'Help center',
     siteFooter: 'Site information',
+    siteLanguages: 'Site languages',
     contactUs: 'Contact us',
     serviceTerms: 'Terms of service',
     privacyPolicy: 'Privacy policy',

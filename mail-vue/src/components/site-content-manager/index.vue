@@ -100,6 +100,28 @@
                 />
               </el-form-item>
             </el-form>
+            <section class="localized-seo" aria-labelledby="localized-seo-heading">
+              <h3 id="localized-seo-heading">{{ t('localizedSeo') }}</h3>
+              <p class="details">{{ t('localizedSeoHint') }}</p>
+              <el-form label-position="top" :disabled="!!busy">
+                <el-form-item :label="t('seoLanguage')">
+                  <el-select v-model="seoLocale" class="seo-language-select">
+                    <el-option
+                      v-for="language in seoLanguages" :key="language.code" :value="language.code"
+                      :label="`${t(language.label)} · /${language.code}/`"
+                    />
+                  </el-select>
+                </el-form-item>
+                <el-form-item :label="t('seoTitle')">
+                  <el-input v-model="settings.seoLocales[seoLocale].title" :maxlength="120"
+                            :placeholder="t('defaultSeo')" :lang="seoLocale" show-word-limit />
+                </el-form-item>
+                <el-form-item :label="t('seoDescription')">
+                  <el-input v-model="settings.seoLocales[seoLocale].description" type="textarea" :rows="3"
+                            :maxlength="320" :placeholder="t('defaultSeo')" :lang="seoLocale" show-word-limit />
+                </el-form-item>
+              </el-form>
+            </section>
             <div class="share-panel">
               <img v-if="settings.shareImage" :src="settings.shareImage" alt="" width="280" height="146">
               <div>
@@ -225,13 +247,45 @@
                     @click="editArticle(item.id)"
                   >
                     <span>{{ item.title }}</span>
-                    <small :class="{published: item.published}">{{ t(item.published ? 'published' : 'draft') }}</small>
+                    <small :class="{published: item.published}">{{ languageLabel(item.language) }} · {{ t(item.published ? 'published' : 'draft') }}</small>
                   </button>
                 </div>
               </aside>
 
               <div class="article-editor" v-loading="busy === 'article'">
                 <el-form id="site-content-article-form" label-position="top" :disabled="!!busy" @submit.prevent="persistArticle">
+                  <div class="article-fields">
+                    <el-form-item :label="t('articleLanguage')">
+                      <el-select v-model="article.language" :disabled="!!article.publishedAt" :aria-label="t('articleLanguage')">
+                        <el-option v-for="language in articleLanguages" :key="language.code" :value="language.code" :label="language.label" />
+                      </el-select>
+                    </el-form-item>
+                    <el-form-item :label="t('translationOf')">
+                      <el-select v-model="article.translationOf" filterable clearable :aria-label="t('translationOf')" @clear="article.translationOf = null">
+                        <el-option v-for="item in translationChoices" :key="item.id" :value="item.id" :label="languageLabel(item.language) + ' · ' + item.title" />
+                      </el-select>
+                      <p class="details">{{ t('translationLinkHint') }}</p>
+                    </el-form-item>
+                  </div>
+                  <section v-if="article.id" class="review-panel">
+                    <h3>{{ t('translations') }}</h3>
+                    <div class="button-row">
+                      <el-button v-for="item in articleTranslations" :key="item.id" :disabled="!!busy" @click="editArticle(item.id)">
+                        {{ languageLabel(item.language) }} · {{ t(item.published ? 'published' : 'draft') }}
+                      </el-button>
+                    </div>
+                    <div class="button-row">
+                      <el-select v-model="translationLanguage" :aria-label="t('translationLanguage')" style="max-width: 220px">
+                        <el-option v-for="language in articleLanguages.filter(item => item.code !== article.language)" :key="language.code"
+                          :value="language.code" :label="language.label" />
+                      </el-select>
+                      <el-button :disabled="!!busy || !translationLanguage" @click="createTranslation">{{ t('newTranslation') }}</el-button>
+                      <el-button :disabled="!!busy || !aiAvailable || !translationLanguage" :loading="busy === 'translate'" @click="translateArticle">
+                        {{ t('aiTranslate') }}
+                      </el-button>
+                    </div>
+                    <p class="details">{{ t('translationDraftHint') }}</p>
+                  </section>
                   <div class="article-fields">
                     <el-form-item :label="t('title')">
                       <el-input v-model="article.title" :maxlength="120" />
@@ -313,7 +367,7 @@
                     >{{ t('deleteArticle') }}</el-button>
                     <a
                       v-if="publishedSelection"
-                      :href="`/help/${publishedSelection.slug}/`"
+                      :href="articleLink(publishedSelection)"
                       target="_blank" rel="noopener"
                     >{{ t('viewArticle') }}</a>
                   </div>
@@ -355,15 +409,23 @@ import {
   saveSiteArticleAutomation,
   saveSiteSettings,
   uploadSiteImage,
+  translateSiteArticle,
 } from '@/request/site-content.js'
 import {fileToBase64} from '@/utils/file-utils.js'
 import messages from './messages.js'
 
 const {locale, t} = useI18n({useScope: 'local', messages})
 const maxSlides = 12
+const articleLanguages = [{code: 'zh', label: '简体中文'}, {code: 'en', label: 'English'}, {code: 'ru', label: 'Русский'}, {code: 'ja', label: '日本語'}]
+const translationLanguage = ref('en')
 const maxImageSize = 4 * 1024 * 1024
 const slideMimeTypes = ['image/jpeg', 'image/png', 'image/webp']
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+const seoLanguages = [
+  {code: 'en', label: 'seoLanguageEn'},
+  {code: 'ru', label: 'seoLanguageRu'},
+  {code: 'ja', label: 'seoLanguageJa'},
+]
 const homeFields = [
   {key: 'homeBrand', limit: 60},
   {key: 'homeHeadline', limit: 100},
@@ -389,9 +451,11 @@ const ready = ref(false)
 const loadFailed = ref(false)
 const busy = ref('')
 const tab = ref('slides')
+const seoLocale = ref(seoLanguages[0].code)
 const imageInput = ref(null)
 const imageKind = ref('slide')
-const settings = ref({seoTitle: '', seoDescription: '', shareImage: '', slides: [], ...defaultText})
+const settings = ref({seoTitle: '', seoDescription: '', seoLocales: copySeoLocales(), shareImage: '', slides: [], ...defaultText})
+let savedSeoLocales = copySeoLocales()
 const articles = ref([])
 const article = ref(emptyArticle())
 const savedArticle = ref(emptyArticle())
@@ -406,8 +470,10 @@ const checkHeading = ref(null)
 const revisionHeading = ref(null)
 const publishedSelection = computed(() => articles.value.find(item => item.id === article.value.id && item.published))
 const articleChanged = computed(() =>
-  ['slug', 'title', 'seoTitle', 'description', 'body', 'published'].some(key => article.value[key] !== savedArticle.value[key])
+  ['slug', 'title', 'seoTitle', 'description', 'body', 'published', 'language', 'translationOf'].some(key => article.value[key] !== savedArticle.value[key])
 )
+const articleTranslations = computed(() => articles.value.filter(item => item.id !== article.value.id && item.translationGroup === article.value.translationGroup))
+const translationChoices = computed(() => articles.value.filter(item => item.id !== article.value.id && item.language !== article.value.language))
 const canOptimizeArticle = computed(() => Boolean(article.value.title.trim() && article.value.body.trim()))
 const automationStatus = computed(() => {
   const status = automation.value?.lastStatus
@@ -433,13 +499,22 @@ watch([open, tab], ([visible, activeTab]) => {
 })
 
 function emptyArticle() {
-  return {slug: '', title: '', seoTitle: '', description: '', body: '', published: false}
+  return {slug: '', title: '', seoTitle: '', description: '', body: '', published: false, language: 'zh', translationOf: null}
+}
+
+function copySeoLocales(locales) {
+  return Object.fromEntries(seoLanguages.map(({code}) => [code, {
+    title: locales?.[code]?.title ?? '',
+    description: locales?.[code]?.description ?? '',
+  }]))
 }
 
 function installSettings(data) {
+  savedSeoLocales = copySeoLocales(data.seoLocales)
   settings.value = {
     ...defaultText,
     ...data,
+    seoLocales: copySeoLocales(savedSeoLocales),
     slides: data.slides.map(slide => ({...slide, link: slide.link ?? '', key: ++slideKey})),
   }
 }
@@ -560,10 +635,16 @@ function moveSlide(index, direction) {
 
 function persistSettings() {
   runAction('settings', async () => {
-    const {seoTitle, seoDescription, shareImage, slides} = settings.value
+    const {seoTitle, seoDescription, seoLocales, shareImage, slides} = settings.value
+    const localeChanges = {}
+    for (const {code} of seoLanguages) {
+      const changedFields = Object.entries(seoLocales[code]).filter(([field, value]) => value !== savedSeoLocales[code][field])
+      if (changedFields.length) localeChanges[code] = Object.fromEntries(changedFields)
+    }
     const saved = await saveSiteSettings({
       seoTitle,
       seoDescription,
+      seoLocales: localeChanges,
       shareImage,
       slides: slides.map(({image, alt, link, enabled}) => ({image, alt, link: link.trim(), enabled})),
       ...Object.fromEntries(textFields.map(({key}) => [key, settings.value[key]])),
@@ -574,8 +655,11 @@ function persistSettings() {
 }
 
 function setArticle(data) {
-  article.value = {...data}
-  savedArticle.value = data
+  const related = articles.value.find(item => item.id !== data.id && item.translationGroup === data.translationGroup)
+  const normalized = {...emptyArticle(), ...data, translationOf: related?.id ?? data.translationOf ?? null}
+  article.value = {...normalized}
+  savedArticle.value = normalized
+  translationLanguage.value = articleLanguages.find(item => item.code !== normalized.language).code
   review.value = null
   revision.value = null
 }
@@ -599,8 +683,8 @@ async function editArticle(id) {
 }
 
 function reviewInput() {
-  const {id, slug, title, seoTitle, description, body} = article.value
-  return {id, slug: slug.trim() || undefined, title, seoTitle, description, body}
+  const {id, slug, title, seoTitle, description, body, language} = article.value
+  return {id, slug: slug.trim() || undefined, title, seoTitle, description, body, language}
 }
 
 function isStale(result) {
@@ -648,8 +732,8 @@ function persistArticle() {
   }
 
   runAction('saveArticle', async () => {
-    const {id, title, seoTitle, description, body, published} = current
-    const saved = await saveSiteArticle({id, slug, title, seoTitle, description, body, published})
+    const {id, title, seoTitle, description, body, published, language, translationOf} = current
+    const saved = await saveSiteArticle({id, slug, title, seoTitle, description, body, published, language, translationOf})
     setArticle(saved)
     articles.value = [saved, ...articles.value.filter(item => item.id !== saved.id)]
     ElMessage.success(t(saved.published ? 'articlePublished' : 'articleSaved'))
@@ -669,14 +753,60 @@ async function removeArticle() {
   })
 }
 
+function languageLabel(code) {
+  return articleLanguages.find(item => item.code === (code || 'zh'))?.label || code
+}
+
+function articleLink(item) {
+  return (item.language === 'zh' ? '' : '/' + item.language) + '/help/' + item.slug + '/'
+}
+
+async function createTranslation() {
+  if (articleChanged.value) {
+    ElMessage.warning(t('saveBeforeTranslation'))
+    return
+  }
+  const original = article.value
+  const existing = articles.value.find(item => item.translationGroup === original.translationGroup && item.language === translationLanguage.value)
+  if (existing) {
+    await editArticle(existing.id)
+    return
+  }
+  const language = translationLanguage.value
+  setArticle(emptyArticle())
+  article.value = {...emptyArticle(), language, translationOf: original.id}
+}
+
+async function translateArticle() {
+  if (articleChanged.value) {
+    ElMessage.warning(t('saveBeforeTranslation'))
+    return
+  }
+  const existing = articles.value.find(item => item.translationGroup === article.value.translationGroup && item.language === translationLanguage.value)
+  if (existing) {
+    await editArticle(existing.id)
+    return
+  }
+  const id = article.value.id
+  const language = translationLanguage.value
+  runAction('translate', async () => {
+    const translated = await translateSiteArticle(id, language)
+    articles.value.unshift(translated)
+    setArticle(translated)
+    ElMessage.success(t('translationSaved'))
+  })
+}
+
 async function generateDraft() {
   if (!aiAvailable.value || !topic.value.trim()) return
   if (articleChanged.value && !await confirmAction(t('aiOverwrite'))) return
 
+  const language = article.value.language
+  const translationOf = article.value.translationOf
   runAction('ai', async () => {
-    const draft = await generateSiteArticle(topic.value.trim())
+    const draft = await generateSiteArticle(topic.value.trim(), language)
     setArticle(emptyArticle())
-    article.value = {...emptyArticle(), ...draft, published: false}
+    article.value = {...emptyArticle(), ...draft, language, translationOf, published: false}
     ElMessage.success(t('aiDraftReady'))
   })
 }
@@ -812,6 +942,21 @@ async function generateDraft() {
   margin: 4px 0 0;
   color: var(--el-text-color-secondary);
 }
+
+.localized-seo {
+  margin: 20px 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--el-border-color-light);
+}
+
+.localized-seo h3 {
+  margin: 0 0 4px;
+  color: var(--el-text-color-primary);
+  font-size: 15px;
+}
+
+.localized-seo form { margin-top: 14px; }
+.seo-language-select { width: min(100%, 240px); }
 
 .text-settings + .text-settings {
   padding-top: 14px;

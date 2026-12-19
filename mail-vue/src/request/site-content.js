@@ -24,8 +24,12 @@ export function deleteSiteArticle(id) {
     return http.delete(`/site-content/articles/${id}`)
 }
 
-export function generateSiteArticle(topic) {
-    return http.post('/site-content/ai', {topic}, {timeout: 90000})
+export function generateSiteArticle(topic, language = 'zh') {
+    return http.post('/site-content/ai', {topic, language}, {timeout: 90000})
+}
+
+export function translateSiteArticle(id, language) {
+    return http.post('/site-content/articles/translate', {id, language}, {timeout: 180000})
 }
 
 export function getSiteArticleAutomation() {

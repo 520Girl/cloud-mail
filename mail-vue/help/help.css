@@ -94,6 +94,8 @@ h2 { font-size: 1.35rem; }
 .article-body h2 { margin-top: 1.3em; }
 .article-body p:last-child { margin-bottom: 0; }
 .article-date { margin-top: 0; color: var(--muted); font-size: .875rem; }
+.article-languages { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; font-size: .875rem; }
+.article-languages a[aria-current="page"] { font-weight: 700; }
 
 @media (max-width: 440px) {
   .site-header { align-items: flex-start; flex-direction: column; gap: 10px; }

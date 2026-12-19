@@ -152,6 +152,12 @@
           {{ siteContent.publicSecurityFiling }}
         </a>
       </nav>
+      <nav class="site-languages" :aria-label="$t('siteLanguages')">
+        <a href="/" lang="zh-CN" hreflang="zh-CN">简体中文</a>
+        <a href="/en/" lang="en" hreflang="en">English</a>
+        <a href="/ru/" lang="ru" hreflang="ru">Русский</a>
+        <a href="/ja/" lang="ja" hreflang="ja">日本語</a>
+      </nav>
       <p v-if="siteContent.copyright">{{ siteContent.copyright }}</p>
     </footer>
     <el-dialog class="bind-dialog" v-model="showBindForm"  title="注册邮箱" >
@@ -833,6 +839,8 @@ function submitRegister() {
 
     &:hover { text-decoration: underline; }
   }
+
+  .site-languages a { color: var(--mail-accent-ink); }
 }
 
 .custom-background .site-footer {

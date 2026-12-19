@@ -16,7 +16,7 @@ export default defineConfig(({mode}) => {
             hmr: true,
         },
         base: env.VITE_STATIC_URL || '/',
-        plugins: [vue(), siteSeo(env.VITE_SITE_URL),
+        plugins: [vue(), siteSeo(env.VITE_SITE_URL, env),
             VitePWA({
                 injectRegister: 'script-defer',
                 manifest: {

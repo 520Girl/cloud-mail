@@ -11,6 +11,9 @@ export async function runJsonModel(env, messages, temperature, maxTokens) {
 		response_format: { type: 'json_object' }
 	} : { max_tokens: maxTokens };
 	const result = await env.ai.run(model, { messages, temperature, ...options });
+	if (result?.choices?.[0]?.finish_reason === 'length') {
+		throw new Error('AI response exceeded its output limit');
+	}
 	const content = typeof result === 'string' ? result : result?.choices?.[0]?.message?.content ?? result?.response;
 	return typeof content === 'string' ? JSON.parse(content.trim().replace(/^```(?:json)?\s*|\s*```$/gi, '')) : content;
 }

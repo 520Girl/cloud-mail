@@ -1,0 +1,6 @@
+export const articleCopy = {
+	zh: { title: '邮箱文章', summary: '域名邮箱入门、收件排查和转发设置。', missing: '文章未找到', missingSummary: '文章可能已下线，可以返回文章列表。', empty: '暂无已发布的文章。', updated: '更新于', all: '全部文章', contact: '联系我们', login: '打开邮箱', languages: '语言版本' },
+	en: { title: 'Email guides', summary: 'Guides to custom-domain email, delivery troubleshooting and forwarding.', missing: 'Article not found', missingSummary: 'This article may be unavailable. Browse the published guides.', empty: 'No published articles yet.', updated: 'Updated', all: 'All guides', contact: 'Contact (Chinese)', login: 'Open mail', languages: 'Languages' },
+	ru: { title: 'Руководства по почте', summary: 'Настройка почты на своём домене, проверка доставки и пересылка писем.', missing: 'Статья не найдена', missingSummary: 'Статья может быть недоступна. Посмотрите опубликованные руководства.', empty: 'Опубликованных статей пока нет.', updated: 'Обновлено', all: 'Все статьи', contact: 'Контакты (на китайском)', login: 'Открыть почту', languages: 'Языки' },
+	ja: { title: 'メールの使い方', summary: '独自ドメインメールの設定、受信トラブルの確認、メール転送のガイド。', missing: '記事が見つかりません', missingSummary: 'この記事は公開されていない可能性があります。記事一覧をご覧ください。', empty: '公開済みの記事はまだありません。', updated: '更新日', all: '記事一覧', contact: 'お問い合わせ（中国語）', login: 'メールを開く', languages: '言語' },
+};

@@ -1,0 +1,106 @@
+:root {
+  color-scheme: light dark;
+  --canvas: #f7f8f5;
+  --surface: #e9efe9;
+  --text: #18332d;
+  --secondary: #53615c;
+  --border: #d7dfd9;
+  --link: #205a4e;
+  --button: #23574e;
+  --button-hover: #31695d;
+  font: 16px/1.65 system-ui, "Hiragino Sans", "Yu Gothic", "Microsoft YaHei", sans-serif;
+  background: var(--canvas);
+  color: var(--text);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; }
+a { color: var(--link); text-underline-offset: .22em; }
+a:focus-visible { outline: 2px solid var(--link); outline-offset: 4px; }
+
+.site-header, main, .site-footer {
+  width: min(1080px, calc(100% - 32px));
+  margin-inline: auto;
+}
+
+.site-header, .site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  padding-block: 20px;
+}
+
+.site-header { justify-content: space-between; }
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.language-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
+  font-size: .875rem;
+}
+
+.language-nav a { padding-block: 4px; }
+.language-nav [aria-current] { color: var(--text); font-weight: 700; }
+
+.intro {
+  padding: clamp(24px, 5vw, 54px);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+h1, h2, h3 { margin: 0; line-height: 1.25; }
+h1 { max-width: 28ch; font-size: clamp(2rem, 5vw, 3.3rem); }
+h2 { font-size: clamp(1.5rem, 3vw, 2rem); }
+h3 { font-size: 1.125rem; }
+p { max-width: 65ch; margin: .65rem 0 0; color: var(--secondary); }
+
+.sign-in-link {
+  display: inline-block;
+  margin-top: 22px;
+  padding: 9px 16px;
+  border-radius: 7px;
+  background: var(--button);
+  color: #fff;
+  font-size: .9375rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.sign-in-link:hover { background: var(--button-hover); }
+
+.guides {
+  max-width: 760px;
+  padding: clamp(28px, 5vw, 48px) clamp(0px, 3vw, 24px);
+}
+
+.guides h2 { margin-bottom: 10px; }
+.guides article { padding: 18px 0; border-bottom: 1px solid var(--border); }
+.guides article:last-child { padding-bottom: 0; border: 0; }
+.site-footer { border-top: 1px solid var(--border); font-size: .875rem; }
+
+@media (max-width: 440px) {
+  .site-header { align-items: flex-start; flex-direction: column; }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #171e1c;
+    --surface: #20352e;
+    --text: #eef5ef;
+    --secondary: #b5c3bc;
+    --border: #3a4b45;
+    --link: #a6d9c1;
+  }
+}

@@ -13,10 +13,14 @@ export async function init() {
     const accountStore = useAccountStore();
 
     const token = localStorage.getItem('token');
-    if (!settingStore.lang) {
-        let lang = navigator.language.split('-')[0]
-        lang = lang === 'zh' ? lang : 'en'
-        settingStore.lang = lang
+    const {pathname, search} = window.location
+    const requestedLanguage = pathname === '/login' && new URLSearchParams(search).get('lang')
+    if (requestedLanguage === 'zh' || requestedLanguage === 'en') {
+        settingStore.lang = requestedLanguage
+    } else if (!token && pathname === '/') {
+        settingStore.lang = 'zh'
+    } else if (!settingStore.lang) {
+        settingStore.lang = navigator.language.startsWith('zh') ? 'zh' : 'en'
     }
 
     i18n.global.locale.value = settingStore.lang

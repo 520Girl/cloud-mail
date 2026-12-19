@@ -345,6 +345,7 @@ const zh = {
     help: '帮助',
     helpCenter: '帮助中心',
     siteFooter: '站点信息',
+    siteLanguages: '语言版本',
     contactUs: '联系我们',
     serviceTerms: '服务协议',
     privacyPolicy: '隐私政策',

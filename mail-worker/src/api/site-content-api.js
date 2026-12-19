@@ -43,6 +43,10 @@ app.post('/site-content/articles/optimize', async c => {
 	return c.json(result.ok(await siteContentService.optimizeArticle(c.env, await c.req.json())));
 });
 
+app.post('/site-content/articles/translate', async c => {
+	return c.json(result.ok(await siteContentService.translateArticle(c.env, await c.req.json())));
+});
+
 app.delete('/site-content/articles/:id', async c => {
 	await siteContentService.deleteArticle(c.env, c.req.param('id'));
 	return c.json(result.ok());

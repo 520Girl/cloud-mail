@@ -15,6 +15,10 @@ jobs:
 
     env:
       VITE_SITE_URL: ${{ vars.VITE_SITE_URL }}
+      VITE_GOOGLE_SITE_VERIFICATION: ${{ vars.VITE_GOOGLE_SITE_VERIFICATION }}
+      VITE_BING_SITE_VERIFICATION: ${{ vars.VITE_BING_SITE_VERIFICATION }}
+      VITE_BAIDU_SITE_VERIFICATION: ${{ vars.VITE_BAIDU_SITE_VERIFICATION }}
+      VITE_YANDEX_SITE_VERIFICATION: ${{ vars.VITE_YANDEX_SITE_VERIFICATION }}
       NAME: ${{ secrets.NAME || vars.NAME || 'cloud-mail' }}
       DOMAIN: ${{ secrets.DOMAIN || vars.DOMAIN }}
       ADMIN: ${{ secrets.ADMIN || vars.ADMIN }}

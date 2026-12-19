@@ -45,6 +45,24 @@
 - 请将 GitHub Actions 仓库变量 `VITE_SITE_URL` 设为实际访问邮箱网站的地址（例如 `https://mail.example.com`），让 sitemap 和网页规范链接统一使用它。本地构建也可以在 `mail-vue/.env.release.local` 中设置同名变量。未设置时 Worker 使用访问的域名。
 - 样式、代码和帮助内容随 Worker 的新版静态资源一起发布。通过 GitHub Actions 更新已有站点时，沿用原来的 Worker 名称、`D1_DATABASE_ID`、`KV_NAMESPACE_ID`，以及已有的 `R2_BUCKET_NAME`，以继续使用现有数据。网页内保存的系统设置无需重新发布。
 
+### 多语言首页与搜索引擎
+
+- `/`、`/en/`、`/ru/`、`/ja/` 分别是中文、英文、俄文、日文公开首页。每页都有该语言的正文、独立规范网址和双向 `hreflang`，都列在 `/sitemap.xml`。
+- 公开文章支持中文、英文、俄文和日文。文章列表分别位于 `/help/`、`/en/help/`、`/ru/help/`、`/ja/help/`。既有文章按中文处理，原链接继续可用。
+- 在文章编辑器选择语言，通过「关联原文或同组文章」关联翻译，或从已保存文章点击「手动新建翻译」「AI 生成翻译草稿」。同一组每种语言只保留一个版本。AI 翻译会保存为未发布草稿，逐篇审核并开启发布后才公开。链接与语言在首次发布后固定，翻译关联可继续调整。
+- 每个公开版本都有自己的标题、描述、规范网址、页面语言和结构化数据。页面语言切换和 HTML `hreflang` 仅列出本组已发布版本，发布、下线、删除会同步反映到公开页和 `/sitemap.xml`。每日自动起草仍每天最多一篇中文草稿，翻译由管理员按需生成。
+- 「系统设置 → 站点内容 → 首页 SEO」可以分别编辑四种语言的标题和描述。留空时使用对应语言的默认值。俄文和日文入口提供本地化说明，登录后可选择中文或英文邮箱界面。
+- 需要 HTML 标签验证时，在 GitHub Actions 仓库变量中填入对应平台验证标签的 `content` 值。页面验证值是公开信息，只填该值。也可按各平台提供的其他所有权验证方式操作。
+
+  | 站长平台 | GitHub Actions 仓库变量 |
+  | --- | --- |
+  | [Google Search Console](https://search.google.com/search-console/) | `VITE_GOOGLE_SITE_VERIFICATION` |
+  | [Bing Webmaster Tools](https://www.bing.com/webmasters/) | `VITE_BING_SITE_VERIFICATION` |
+  | [百度搜索资源平台](https://ziyuan.baidu.com/linksubmit/index) | `VITE_BAIDU_SITE_VERIFICATION` |
+  | [Yandex Webmaster](https://webmaster.yandex.com/) | `VITE_YANDEX_SITE_VERIFICATION` |
+
+- 在实际部署域名上完成所有权验证后，可在上面的站长平台提交同一个 `/sitemap.xml`。Yahoo! JAPAN 使用 Google 的搜索引擎。[LINE Yahoo 官方说明](https://privacy.lycorp.co.jp/ja/utilization/)
+
 ## 项目展示
 
 | ![](/doc/demo/demo.jpg)  | ![](/doc/demo/demo1.jpg) |
