@@ -239,10 +239,19 @@ async function renderInfoPage(request, env, origin, pathname) {
 	if (!template.ok) return template;
 	const settings = await publicSettings(env);
 	const { operatorName, contactEmail, privacyEmail, privacyRetention } = settings;
+	const legalEmail = privacyEmail || contactEmail;
+	const brand = settings.homeBrand || siteBrand;
+	const infoTitle = { '/terms/': '服务协议', '/privacy/': '隐私政策', '/contact/': '联系我们' }[pathname];
 	return pageWithMetadata(request, template, {
+		title: infoTitle ? `${infoTitle} · ${brand}` : undefined,
 		canonical: new URL(pathname, origin).href,
 		image: new URL('/qixin-share.png', origin).href,
 	}, (rewriter) => {
+		rewriter.on('[data-site-brand]', { element(element) { element.setInnerContent(brand); } });
+		rewriter.on('[data-site-url]', { element(element) {
+			element.setAttribute('href', new URL('/', origin).href);
+			element.setInnerContent(new URL('/', origin).href);
+		} });
 		rewriter.on('body', { element(element) { element.append(filingFooter(settings), {html: true}); } });
 		if (operatorName) {
 			rewriter.on('[data-operator-info]', { element(element) { element.removeAttribute('hidden'); } })
@@ -256,11 +265,11 @@ async function renderInfoPage(request, env, origin, pathname) {
 					element.setInnerContent(contactEmail);
 				} });
 		}
-		if (privacyEmail) {
+		if (legalEmail) {
 			rewriter.on('[data-privacy-contact]', { element(element) { element.removeAttribute('hidden'); } })
 				.on('[data-privacy-email]', { element(element) {
-					element.setAttribute('href', `mailto:${encodeURIComponent(privacyEmail).replace('%40', '@')}`);
-					element.setInnerContent(privacyEmail);
+					element.setAttribute('href', `mailto:${encodeURIComponent(legalEmail).replace('%40', '@')}`);
+					element.setInnerContent(legalEmail);
 				} });
 		}
 		if (privacyRetention) {

@@ -15,6 +15,28 @@
 
 .legal-document {
   margin-block: clamp(18px, 4vw, 34px);
+  overflow-wrap: anywhere;
+}
+
+.legal-document h2, .legal-document h3 { scroll-margin-top: 24px; }
+.legal-document h2 { line-height: 1.5; }
+.legal-document h3 { margin: 1.25em 0 .5em; font-size: 1.05rem; line-height: 1.6; }
+.legal-document p { line-height: 1.9; }
+.legal-notice, .legal-instance, .legal-toc {
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--canvas);
+}
+.legal-instance, .legal-toc { margin-block: 20px; }
+.legal-instance p:first-child { margin-top: 0; }
+.legal-toc ul { columns: 2; column-gap: 28px; }
+.legal-toc li { break-inside: avoid; }
+.legal-date { color: var(--muted); font-size: .9rem; }
+
+@media (max-width: 600px) {
+  .legal-toc ul { columns: 1; }
+  .legal-notice, .legal-instance, .legal-toc { padding: 14px; }
 }
 
 .legal-document section + section {

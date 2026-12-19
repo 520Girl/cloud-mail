@@ -229,14 +229,14 @@ async function requestArticleAI(env, system, user, maxTokens) {
 	} catch {
 		throw new BizError('AI 未返回有效草稿，请重试或手动撰写。');
 	}
-	if (draft?.error) throw new BizError('请填写域名邮箱使用、管理或排查相关的内容。');
+	if (draft?.error) throw new BizError('请填写面向普通用户的邮箱使用、多邮箱管理或收发排查主题。');
 	if (!draft || typeof draft !== 'object' || Array.isArray(draft)) {
 		throw new BizError('AI 未返回有效草稿，请重试或手动撰写。');
 	}
 	return draft;
 }
 
-const draftingPolicy = '你是邮箱帮助中心的编辑。只接受域名邮箱的正常设置、使用、管理和收发排查主题，不生成滥用邮件或规避防护的指南。拒绝其他主题时只返回 {"error":true}。输出有效 JSON 对象。正文为简体中文，以空行分段，可以用 ## 标注小标题，不写 HTML。提供适用条件、实际步骤和验证方法，避免重复和虚构功能，不承诺搜索排名。';
+const draftingPolicy = '你是 AiresX 邮箱公开文章区的编辑，读者是普通邮箱用户，不是站点搭建者。只接受邮箱日常收发、子邮箱用途规划、多邮箱切换与整理、邮件搜索、附件使用、转发、账户安全和用户能完成的收发排查主题。不撰写 DNS、MX、SPF、DKIM、DMARC 配置、Cloudflare 控制台、Worker 部署、数据库绑定或服务器日志教程；遇到必须由管理员处理的问题，只说明用户应提供哪些经过脱敏的信息并联系本站支持。不生成滥用邮件或规避防护的指南。拒绝其他主题时只返回 {"error":true}。已确认的功能：按账号权限添加本站开放后缀的邮箱、切换邮箱查看邮件、邮件搜索与星标、具有发信权限时写信回复和单封转发。全部邮件视图的可见范围受角色权限控制，不得声称普通用户能查看他人邮件。自动转发目前由管理员在系统设置中配置，不得编造普通用户的自动转发开关。不把添加本站子邮箱写成绑定任意外部邮箱，也不承诺无限数量、永久保存、端到端加密或客户端协议接入。未确认的按钮名称、垃圾箱或归档入口、通知、套餐、容量及发信数量，不得编造；必要时说明以账号实际显示及管理员开放的功能为准。输出有效 JSON 对象。正文为简体中文，以空行分段，可以用 ## 标注小标题，不写 HTML。围绕一个具体问题写清适用条件、用户操作、例子、如何确认结果和何时求助，使用自然易懂的语言，不堆砌关键词，不虚构亲身经历、测试数据或功能，不承诺搜索排名。';
 
 async function articleTitles(env, id = null) {
 	const { results } = await withContentTables(env, db => db.prepare(`
