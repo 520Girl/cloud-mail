@@ -187,14 +187,14 @@ const emailColumnData = {
 
 const topic = computed(() => ({
   color: uiStore.dark ? '#E5EAF3' : '#303133',
-  background: uiStore.dark ? '#141414' : '#FFFFFF',
-  borderColor: uiStore.dark ? '#141414' : '#FFFFFF',
+  background: uiStore.dark ? '#1c2723' : '#FFFFFF',
+  borderColor: uiStore.dark ? '#1c2723' : '#FFFFFF',
   scaleLineColor: uiStore.dark ? '#636466' : '#CDD0D6',
   crossColor: uiStore.dark ? '#8D9095' : '#A8ABB2',
   axisColor: uiStore.dark ? '#A3A6AD' : '#909399',
   splitLineColor: uiStore.dark ? '#58585B' : '#D4D7DE',
   gaugeSplitLine: uiStore.dark ? '#CFD3DC' : '#606266',
-  containerBackground: uiStore.dark ? '#6C6E72' : '#E6EBF8'
+  containerBackground: uiStore.dark ? '#496055' : '#e6eee8'
 }))
 let daySendTotal = 0
 let leaveWidth = 0

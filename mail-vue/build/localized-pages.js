@@ -92,7 +92,7 @@ export function renderLocalizedHome(locale, head = '') {
 
     const languageLinks = homeLocales.map(({path, code, language}) => {
         const current = code === locale.code ? ' aria-current="page"' : ''
-        return `<a href="${path}" lang="${language}" hreflang="${language}"${current}>${escapeHtml(languageNames[code])}</a>`
+        return `<a href="${path}" lang="${language}" hreflang="${language}" data-site-language="${code}"${current}>${escapeHtml(languageNames[code])}</a>`
     }).join('\n      ')
     const guides = page.guides.map(({title, text}) => `      <article>
         <h3>${escapeHtml(title)}</h3>
@@ -104,6 +104,7 @@ export function renderLocalizedHome(locale, head = '') {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="/site-language.js"></script>
   <title>${escapeHtml(page.title)}</title>
   <meta name="description" content="${escapeHtml(page.description)}">
   <meta property="og:type" content="website">

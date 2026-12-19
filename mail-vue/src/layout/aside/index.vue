@@ -152,13 +152,13 @@ function openCompose() {
   margin: 0 14px 18px;
   padding: 6px 12px;
   border-radius: 10px;
-  background: #6453e5;
+  background: var(--mail-compose);
   color: #fff;
   font-weight: 650;
   cursor: pointer;
 
   &:hover {
-    background: #5745d7;
+    background: var(--mail-compose-hover);
   }
 
   @media (max-width: 767px) {
@@ -193,7 +193,7 @@ function openCompose() {
 .choose-item {
   background: var(--mail-sidebar-active);
   color: #fff;
-  box-shadow: inset 3px 0 #a99aff;
+  box-shadow: inset 3px 0 var(--mail-sidebar-indicator);
   font-weight: 650;
 }
 

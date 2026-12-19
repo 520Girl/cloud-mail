@@ -148,15 +148,15 @@
         <a v-if="siteContent.icpFiling" href="https://beian.miit.gov.cn/#/Integrated/index" target="_blank" rel="noopener">{{ siteContent.icpFiling }}</a>
         <a v-if="siteContent.telecomLicense" href="https://dxzhgl.miit.gov.cn/#/home" target="_blank" rel="noopener">{{ siteContent.telecomLicense }}</a>
         <a v-if="siteContent.publicSecurityFiling" :href="publicSecurityUrl" target="_blank" rel="noopener">
-          <Icon icon="mingcute:shield-check-line" width="14" height="14" aria-hidden="true" />
+          <img class="filing-icon" :src="publicSecurityIcon" width="18" height="20" alt="" aria-hidden="true">
           {{ siteContent.publicSecurityFiling }}
         </a>
       </nav>
       <nav class="site-languages" :aria-label="$t('siteLanguages')">
-        <a href="/" lang="zh-CN" hreflang="zh-CN">简体中文</a>
-        <a href="/en/" lang="en" hreflang="en">English</a>
-        <a href="/ru/" lang="ru" hreflang="ru">Русский</a>
-        <a href="/ja/" lang="ja" hreflang="ja">日本語</a>
+        <a href="/" lang="zh-CN" hreflang="zh-CN" data-site-language="zh">简体中文</a>
+        <a href="/en/" lang="en" hreflang="en" data-site-language="en">English</a>
+        <a href="/ru/" lang="ru" hreflang="ru" data-site-language="ru">Русский</a>
+        <a href="/ja/" lang="ja" hreflang="ja" data-site-language="ja">日本語</a>
       </nav>
       <p v-if="siteContent.copyright">{{ siteContent.copyright }}</p>
     </footer>
@@ -227,6 +227,7 @@ const accountStore = useAccountStore();
 const userStore = useUserStore();
 const uiStore = useUiStore();
 const settingStore = useSettingStore();
+const publicSecurityIcon = `${import.meta.env.BASE_URL}public-security-filing.png`;
 const loginLoading = ref(false)
 const bindLoading = ref(false)
 const oauthLoading = ref(false);
@@ -841,6 +842,7 @@ function submitRegister() {
   }
 
   .site-languages a { color: var(--mail-accent-ink); }
+  .filing-icon { width: 18px; height: 20px; object-fit: contain; flex: none; }
 }
 
 .custom-background .site-footer {
@@ -972,6 +974,9 @@ function submitRegister() {
   }
 
   .btn.el-button--primary {
+    --el-button-text-color: #fff;
+    --el-button-hover-text-color: #fff;
+    --el-button-active-text-color: #fff;
     --el-button-bg-color: var(--el-color-primary);
     --el-button-border-color: var(--el-color-primary);
     --el-button-hover-bg-color: var(--submit-hover);

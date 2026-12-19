@@ -106,85 +106,104 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
     max-height: 220px !important;
 }
 
-:root {
-    --el-color-primary: #5145cd;
-    --el-color-primary-dark-2: #3f34ad;
-    --el-color-primary-light-3: #6f63df;
-    --el-color-primary-light-5: #a39af1;
-    --el-color-primary-light-7: #c7bff7;
-    --el-color-primary-light-8: #e6e1fc;
-    --el-color-primary-light-9: #f3f0fe;
+html:root {
+    --el-text-color-primary: #18332d;
+    --el-bg-color-page: #f7f8f5;
+    --el-fill-color-light: #f1f5f1;
+    --el-border-color-light: #e0e7e1;
+    --mail-compose: #31695d;
+    --mail-compose-hover: #3c7a6b;
+    --mail-sidebar-indicator: #9bd9bf;
+    --el-color-primary: #23574e;
+    --el-color-primary-dark-2: #19483f;
+    --el-color-primary-light-3: #4c796f;
+    --el-color-primary-light-5: #91aba4;
+    --el-color-primary-light-7: #bdcec8;
+    --el-color-primary-light-8: #d3dfd9;
+    --el-color-primary-light-9: #e9efeb;
 
-    --mail-canvas: #f6f7fb;
-    --mail-border: #e4e6f0;
-    --mail-muted: #646b81;
-    --mail-accent-ink: #4a3bbd;
-    --mail-accent-surface: #ebe7ff;
-    --mail-focus: #6253df;
-    --mail-sidebar: #202046;
-    --mail-sidebar-text: #d3d3e8;
-    --mail-sidebar-muted: #a6a7c3;
-    --mail-sidebar-active: #373361;
+    --mail-canvas: #f7f8f5;
+    --mail-border: #d7dfd9;
+    --mail-muted: #53615c;
+    --mail-accent-ink: #205a4e;
+    --mail-accent-surface: #e6eee8;
+    --mail-focus: #296d5a;
+    --mail-sidebar: #18352e;
+    --mail-sidebar-text: #d9e6df;
+    --mail-sidebar-muted: #9eb7aa;
+    --mail-sidebar-active: #2b5245;
 
-    --extra-light-fill: #FAFCFF;
-    --settings-page-background: #fafbfc;
-    --light-ill: #F5F7FA;
-    --light-border: #E4E7ED;
+    --extra-light-fill: #f4f7f3;
+    --settings-page-background: #f7f8f5;
+    --light-ill: #edf2ee;
+    --light-border: #d7dfd9;
     --header-actions-border: inset 0 -1px 0 0 var(--el-border-color-lighter);
     --loadding-background: rgba(255, 255, 255, 0.8);
     --dark-border: #CDD0D6;
-    --base-fill: #F0F2F5;
-    --regular-text-color: #585d69;
-    --light-border-color: #e7e9ec;
+    --base-fill: #e9efeb;
+    --regular-text-color: #53615c;
+    --light-border-color: #e0e7e1;
     --choose-account-background: var(--mail-accent-surface);
     --el-text-color-regular: var(--el-text-color-primary);
     --email-scroll-content-color: var(--mail-muted);
     --search-hit-background: #ffe58f;
-    --email-hover-background: #f6f4ff;
+    --email-hover-background: #edf3ee;
     --email-right-click-background: #FDF6EC;
     --scrollbar-track-color: #A8ABB2;
-    --base-border-color: #DCDFE6;
-    --secondary-text-color: #909399;
+    --base-border-color: #d7dfd9;
+    --secondary-text-color: #657b70;
     --message-block-color: rgba(0, 0, 0, 0);
     --loading-hide-transition: all 200ms;
 }
 
-html.dark {
-    --el-color-primary: #a99aff;
-    --el-color-primary-dark-2: #8273e3;
-    --el-color-primary-light-3: #8b7be1;
-    --el-color-primary-light-5: #62569e;
-    --el-color-primary-light-7: #484173;
-    --el-color-primary-light-8: #37315b;
-    --el-color-primary-light-9: #282342;
-    --mail-canvas: #191925;
-    --mail-border: #35354a;
-    --mail-muted: #adafc3;
-    --mail-accent-ink: #c9beff;
-    --mail-accent-surface: #342d55;
-    --mail-focus: #b4a6ff;
-    --mail-sidebar: #18182c;
-    --mail-sidebar-active: #312b50;
-    --extra-light-fill: #191919;
+html:root.dark {
+    --el-text-color-primary: #eef5ef;
+    --el-bg-color: #1c2723;
+    --el-bg-color-overlay: #24342c;
+    --el-bg-color-page: #171e1c;
+    --el-fill-color-light: #263b30;
+    --el-border-color-light: #3a4b45;
+    --el-color-primary: #9bd9bf;
+    --el-color-primary-dark-2: #b6e6d1;
+    --el-color-primary-light-3: #7cbba1;
+    --el-color-primary-light-5: #578975;
+    --el-color-primary-light-7: #3d6555;
+    --el-color-primary-light-8: #304e42;
+    --el-color-primary-light-9: #243b32;
+    --mail-canvas: #171e1c;
+    --mail-border: #3a4b45;
+    --mail-muted: #b5c3bc;
+    --mail-accent-ink: #a6d9c1;
+    --mail-accent-surface: #293c35;
+    --mail-focus: #9bd9bf;
+    --mail-sidebar: #142720;
+    --mail-sidebar-active: #29483b;
+    --extra-light-fill: #171e1c;
     --settings-page-background: var(--extra-light-fill);
-    --light-ill: #262727;
-    --light-border: #414243;
+    --light-ill: #24342c;
+    --light-border: #3a4b45;
     --header-actions-border: inset 0 -1px 0 0 var(--el-border-color-lighter);
     --loadding-background: rgba(0, 0, 0, 0.3);
     --dark-border: #636466;
-    --base-fill: #303030;
-    --regular-text-color: #bfbdbc;
-    --light-border-color: #414243;
+    --base-fill: #293c35;
+    --regular-text-color: #b5c3bc;
+    --light-border-color: #3a4b45;
     --search-hit-background: #8a6a12;
-    --email-hover-background: #262339;
+    --email-hover-background: #253c32;
     --email-right-click-background: var(--email-hover-background);
     --scrollbar-track-color: #8D9095;
-    --base-border-color: #4C4D4F;
-    --secondary-text-color: #A3A6AD;
+    --base-border-color: #496055;
+    --secondary-text-color: #b0bfb7;
     --message-block-color: rgba(30, 30, 30, 0.2);
-    --el-border-color: #414243 !important;
+    --el-border-color: #3a4b45 !important;
 }
 
 .el-input {
     --el-input-text-color: var(--el-text-color-primary) !important;
+}
+
+.dark .el-button--primary:where(:not(.is-plain)) {
+    --el-button-text-color: #143428;
+    --el-button-hover-text-color: #143428;
+    --el-button-active-text-color: #143428;
 }

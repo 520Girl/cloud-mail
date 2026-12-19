@@ -70,7 +70,7 @@ onBeforeUnmount(() => {
     z-index: 101;
     height: 100%;
     background: var(--mail-sidebar);
-    box-shadow: 14px 0 35px #100d3440;
+    box-shadow: 14px 0 35px #102b2340;
   }
 }
 

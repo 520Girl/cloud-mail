@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <meta name="theme-color" content="#F1F1F1" id="theme-color-meta">
+  <script src="/site-language.js"></script>
+  <meta name="theme-color" content="#f7f8f5" id="theme-color-meta">
 
   <title>免费邮箱,海量邮,邮件,临时邮箱,邮箱,电子邮件,电子邮箱,自定义域名邮箱,多邮箱集中收发,AiresX 邮箱,ai邮箱,AI邮箱,栖信,邮件</title>
   <meta name="description" content="AiresX 邮箱用自己的域名收发邮件，在AiresX 邮箱集中管理多个邮箱，搜索邮件并设置转发。AiresX 邮箱支持多种客户端收发邮件且数据安全加密多端同步。只需要注册一个账号，就能生成海量多个AiresX 邮箱子箱账号，同时利用一邮多用功能对多个子邮箱邮件进行集中管理。安全、稳定、快速、便捷的免费电子邮箱。">
@@ -25,16 +26,15 @@
       root.setAttribute('class', isDark ? 'dark' : '');
     }
     const metaTag = document.getElementById('theme-color-meta');
-    const isMobile =  !window.matchMedia("(pointer: fine) and (hover: hover)").matches;
-    metaTag.setAttribute('content', isDark ? (isMobile ? '#141414' : '#000000') : (isMobile ? '#FFFFFF' : '#F1F1F1'));
+    metaTag.setAttribute('content', isDark ? '#171e1c' : '#f7f8f5');
   </script>
 </head>
 <style>
   html {
-    background: #FFFFFF;
+    background: #f7f8f5;
   }
   .dark {
-    background: #141414;
+    background: #171e1c;
   }
   #loading-first {
     position: fixed;
@@ -150,10 +150,10 @@
     <p>在一个工作台切换邮箱、搜索邮件并设置转发。</p>
     <p>启用 JavaScript 后可登录邮箱，也可以直接访问<a href="/help/">帮助中心</a>、<a href="/contact/">联系我们</a>、<a href="/terms/">服务协议</a>和<a href="/privacy/">隐私政策</a>。</p>
     <nav aria-label="语言版本">
-      <a href="/" lang="zh-CN" hreflang="zh-CN">简体中文</a> ·
-      <a href="/en/" lang="en" hreflang="en">English</a> ·
-      <a href="/ru/" lang="ru" hreflang="ru">Русский</a> ·
-      <a href="/ja/" lang="ja" hreflang="ja">日本語</a>
+      <a href="/" lang="zh-CN" hreflang="zh-CN" data-site-language="zh">简体中文</a> ·
+      <a href="/en/" lang="en" hreflang="en" data-site-language="en">English</a> ·
+      <a href="/ru/" lang="ru" hreflang="ru" data-site-language="ru">Русский</a> ·
+      <a href="/ja/" lang="ja" hreflang="ja" data-site-language="ja">日本語</a>
     </nav>
   </main>
 </noscript>

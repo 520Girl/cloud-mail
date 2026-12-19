@@ -16,6 +16,7 @@ import {useSettingStore} from "@/store/setting.js";
 import {computed, onBeforeUnmount, onMounted, watch} from "vue";
 import { useRoute } from 'vue-router'
 import { hasPerm } from "@/perm/perm.js"
+import {brandName} from '@/brand.js'
 
 const settingStore = useSettingStore()
 const uiStore = useUiStore();
@@ -70,7 +71,7 @@ function showNotice(data) {
   document.head.appendChild(style);
 
   elNotification = ElNotification({
-    title: data.noticeTitle,
+    title: ['Cloud Mail', 'navai Mail', '栖信邮', 'Qixin Mail'].includes(data.noticeTitle) ? brandName : data.noticeTitle,
     message: `<div style="width: 100%;height: 100%;">${data.noticeContent}</div>`,
     type: data.noticeType === 'none' ? '' : data.noticeType,
     duration: data.noticeDuration,

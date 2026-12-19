@@ -90,6 +90,18 @@ p { max-width: 65ch; margin: .65rem 0 0; color: var(--secondary); }
 .guides article:last-child { padding-bottom: 0; border: 0; }
 .site-footer { border-top: 1px solid var(--border); font-size: .875rem; }
 
+.site-filings {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 24px 18px;
+  color: var(--secondary);
+  font-size: 12px;
+}
+.site-filings a { display: inline-flex; align-items: center; gap: 5px; color: inherit; }
+.site-filings img { width: 18px; height: 20px; object-fit: contain; flex: none; }
+
 @media (max-width: 440px) {
   .site-header { align-items: flex-start; flex-direction: column; }
 }

@@ -42,10 +42,9 @@ function changeDark(nextIsDark) {
 
   const root = document.documentElement
   root.classList.toggle('dark', nextIsDark)
-  const isMobile = !window.matchMedia("(pointer: fine) and (hover: hover)").matches
   document.getElementById('theme-color-meta')?.setAttribute(
     'content',
-    nextIsDark ? (isMobile ? '#141414' : '#000000') : (isMobile ? '#191A23' : '#F1F1F1')
+    getComputedStyle(root).getPropertyValue('--el-bg-color-page').trim()
   )
   uiStore.dark = nextIsDark
 }
@@ -103,10 +102,10 @@ function changeDark(nextIsDark) {
     gap: 8px;
     width: 28%;
     padding: 12px 6px;
-    background: #f0f1f3;
+    background: #18352e;
 
     i:first-child {
-      background: #91caff;
+      background: #9bd9bf;
     }
   }
 
@@ -123,7 +122,7 @@ function changeDark(nextIsDark) {
   }
 
   &.preview-dark {
-    background: #202124;
+    background: #1c2723;
     border-color: #45474b;
 
     i {
@@ -131,10 +130,10 @@ function changeDark(nextIsDark) {
     }
 
     .preview-sidebar {
-      background: #303236;
+      background: #142720;
 
       i:first-child {
-        background: #409eff;
+        background: #9bd9bf;
       }
     }
   }

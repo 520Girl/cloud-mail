@@ -7,7 +7,19 @@ const scalarEscapes = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "
 const escapeMarkup = (value) => String(value).replace(/[&<>"']/g, (character) => scalarEscapes[character]);
 const articlePath = articleUrl;
 const languageNav = `<nav aria-label="语言版本">${homeLocales.map(({path, language, label}) =>
-	`<a href="${path}" lang="${language}" hreflang="${language}">${label}</a>`).join(' · ')}</nav>`;
+	`<a href="${path}" lang="${language}" hreflang="${language}" data-site-language="${language}">${label}</a>`).join(' · ')}</nav>`;
+
+function filingFooter(settings) {
+	const links = [];
+	if (settings.icpFiling) links.push(`<a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener">${escapeMarkup(settings.icpFiling)}</a>`);
+	if (settings.telecomLicense) links.push(`<a href="https://dxzhgl.miit.gov.cn/" target="_blank" rel="noopener">${escapeMarkup(settings.telecomLicense)}</a>`);
+	if (settings.publicSecurityFiling) {
+		const code = settings.publicSecurityFiling.match(/\b\d{14}\b/)?.[0] || '';
+		links.push(`<a href="https://beian.mps.gov.cn/#/query/webSearch?code=${code}" target="_blank" rel="noopener"><img src="/public-security-filing.png" width="18" height="20" alt="">${escapeMarkup(settings.publicSecurityFiling)}</a>`);
+	}
+	if (settings.copyright) links.push(`<span>${escapeMarkup(settings.copyright)}</span>`);
+	return links.length ? `<footer class="site-filings">${links.join('')}</footer>` : '';
+}
 
 function asset(env, request, pathname) {
 	return env.assets.fetch(new Request(new URL(pathname, request.url)));
@@ -119,6 +131,7 @@ function helpList(articles, copy) {
 async function renderHelp(request, env, origin, slug, locale) {
 	const template = await asset(env, request, '/help/');
 	if (!template.ok) return template;
+	const settings = await publicSettings(env);
 	const copy = articleCopy[locale.code];
 	const brand = locale.code === 'zh' ? siteBrand : locale.code === 'ja' ? 'AiresX メール' : 'AiresX Mail';
 	const indexPath = locale.path + 'help/';
@@ -140,7 +153,7 @@ async function renderHelp(request, env, origin, slug, locale) {
 		href: articlePath(item.slug, item.language)
 	})) : homeLocales.map(item => ({...item, href: item.path + 'help/'}));
 	const navigation = `<nav class="article-languages" aria-label="${copy.languages}">${choices.map(item =>
-		`<a href="${escapeMarkup(item.href)}" lang="${item.language}" hreflang="${item.language}"${item.code === locale.code ? ' aria-current="page"' : ''}>${item.label}</a>`
+		`<a href="${escapeMarkup(item.href)}" lang="${item.language}" hreflang="${item.language}" data-site-language="${item.code}"${item.code === locale.code ? ' aria-current="page"' : ''}>${item.label}</a>`
 	).join(' · ')}</nav>`;
 	const content = missing ? '' : article ? helpDetail(article, copy) : helpList(await listPublishedArticles(env, locale.code), copy);
 	return pageWithMetadata(request, template, {
@@ -150,6 +163,7 @@ async function renderHelp(request, env, origin, slug, locale) {
 		image: new URL('/qixin-share.png', origin).href,
 		article: article && {...article, description},
 	}, rewriter => rewriter
+		.on('body', { element(element) { element.append(filingFooter(settings), {html: true}); } })
 		.on('.wordmark', { element(element) { element.setAttribute('href', locale.path); } })
 		.on('.wordmark span', { element(element) { element.setInnerContent(brand); } })
 		.on('meta[property="og:site_name"]', { element(element) { element.setAttribute('content', brand); } })
@@ -215,17 +229,21 @@ async function renderLocalizedHome(request, env, origin, locale) {
 		alternates: homeAlternates(origin),
 		canonical: new URL(locale.path, origin).href,
 		image: new URL(settings.shareImage || '/qixin-share.png', origin).href,
-	});
+	}, rewriter => rewriter.on('body', {
+		element(element) { element.append(filingFooter(settings), {html: true}); }
+	}));
 }
 
 async function renderInfoPage(request, env, origin, pathname) {
 	const template = await asset(env, request, pathname);
 	if (!template.ok) return template;
-	const { operatorName, contactEmail, privacyEmail, privacyRetention } = await publicSettings(env);
+	const settings = await publicSettings(env);
+	const { operatorName, contactEmail, privacyEmail, privacyRetention } = settings;
 	return pageWithMetadata(request, template, {
 		canonical: new URL(pathname, origin).href,
 		image: new URL('/qixin-share.png', origin).href,
 	}, (rewriter) => {
+		rewriter.on('body', { element(element) { element.append(filingFooter(settings), {html: true}); } });
 		if (operatorName) {
 			rewriter.on('[data-operator-info]', { element(element) { element.removeAttribute('hidden'); } })
 				.on('[data-operator-name]', { element(element) { element.setInnerContent(operatorName); } });
@@ -255,6 +273,7 @@ async function renderInfoPage(request, env, origin, pathname) {
 
 export async function serveSitePage(request, env, url) {
 	const pathname = url.pathname;
+	const localizedHelpIndex = pathname.match(/^\/(en|ru|ja)\/help\/index\.html$/);
 	const homeLocale = resolveHomeLocale(pathname);
 	const localizedHelp = pathname.match(/^\/(en|ru|ja)\/help(?:\/(?:([a-z0-9]+(?:-[a-z0-9]+)*)(?:\/)?)?)?$/);
 	const helpLocale = homeLocales.find(locale => locale.code === (localizedHelp?.[1] || 'zh'));
@@ -266,6 +285,11 @@ export async function serveSitePage(request, env, url) {
 	}
 	if (request.method !== 'GET' && request.method !== 'HEAD') {
 		return responseFor(request, 'Method Not Allowed', 'text/plain; charset=utf-8', 405, { Allow: 'GET, HEAD' });
+	}
+	if (localizedHelpIndex) {
+		const redirect = new URL(url);
+		redirect.pathname = `/${localizedHelpIndex[1]}/help/`;
+		return Response.redirect(redirect, 308);
 	}
 	const helpMatch = pathname.match(/^\/help\/([a-z0-9]+(?:-[a-z0-9]+)*)(\/)?$/);
 	if (localizedHelp && !pathname.endsWith('/')) {
