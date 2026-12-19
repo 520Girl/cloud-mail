@@ -9,6 +9,7 @@ import analysisService from './service/analysis-service';
 import { handleWsUpgrade } from './websocket/connect';
 import proxyService from './service/proxy-service';
 import { serveSitePage } from './hono/site-pages.js';
+import { runDailyArticle } from './service/site-content-service.js';
 export { MailHub } from './websocket/hub'; // Durable Object 必须从 Worker 入口导出
 export default {
 	 async fetch(req, env, ctx) {
@@ -48,6 +49,11 @@ export default {
 	},
 	email: email,
 	async scheduled(c, env, ctx) {
+		if (c.cron === '0 1 * * *') {
+			await runDailyArticle(env, c.scheduledTime);
+			return;
+		}
+
 		if (c.cron === '*/30 * * * *') {
 			await analysisService.refreshEchartsCache({ env })
 			return;

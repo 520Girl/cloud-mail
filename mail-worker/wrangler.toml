@@ -35,7 +35,8 @@ not_found_handling = "single-page-application"
 run_worker_first = [ "/", "/index.html", "/help", "/help/*", "/contact", "/contact/*", "/terms", "/terms/*", "/privacy", "/privacy/*", "/robots.txt", "/sitemap.xml", "/api/*", "/oss/*", "/static/*", "/attachments/*", "/proxy", "/realtime" ]
 
 [triggers]
-crons = ["0 * * * *"]	# Hourly cron; resetDaySendCount only runs at UTC 0
+# Hourly maintenance and daily article drafts at 09:00 Asia/Shanghai (01:00 UTC)
+crons = ["0 * * * *", "0 1 * * *"]
 
 [[durable_objects.bindings]]
 name = "ws"
@@ -47,7 +48,7 @@ new_sqlite_classes = ["MailHub"]
 
 
 [vars]
-#ai_model = ""			# AI model; defaults to @cf/meta/llama-3.1-8b-instruct-fast
+#ai_model = ""			# Leave empty to use the Worker's default model
 #analysis_cache = false			# Enable analytics cache
 #orm_log = false			# SQL logging
 #domain = []				# Mail domains; multiple allowed, e.g. ["example1.com","example2.com"]

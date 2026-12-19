@@ -1,7 +1,9 @@
 import BizError from '../error/biz-error';
 import fileUtils from '../utils/file-utils';
+import { runJsonModel } from './ai-service.js';
 import r2Service from './r2-service';
 import { starterArticles } from './site-content-seed.js';
+import { articleQuality, dailyTopics, similarArticleTitle } from './article-editorial.js';
 
 const siteTextFields = {
 	seoTitle: ['SEO 标题', 120],
@@ -46,6 +48,14 @@ async function initialize(db) {
 		)`),
 		db.prepare(`CREATE INDEX IF NOT EXISTS idx_site_content_published
 			ON site_content_articles (published, published_at DESC, id DESC)`),
+		db.prepare(`CREATE TABLE IF NOT EXISTS site_content_automation (
+			id INTEGER PRIMARY KEY CHECK (id = 1), enabled INTEGER NOT NULL DEFAULT 0
+		)`),
+		db.prepare(`CREATE TABLE IF NOT EXISTS site_content_automation_runs (
+			day TEXT PRIMARY KEY, started_at TEXT NOT NULL, status TEXT NOT NULL,
+			topic_slug TEXT, draft_id INTEGER
+		)`),
+		db.prepare('INSERT OR IGNORE INTO site_content_automation (id) VALUES (1)'),
 		db.prepare('INSERT OR IGNORE INTO site_content_settings (id) VALUES (1)'),
 		...starterArticles.map(({ slug, title, seoTitle, description, body }) => db.prepare(`
 			INSERT OR IGNORE INTO site_content_articles
@@ -62,7 +72,7 @@ async function withContentTables(env, operation) {
 		return await operation(env.db);
 	} catch (error) {
 		const message = `${error.message} ${error.cause?.message ?? ''}`;
-		if (!/no such table: (?:main\.)?site_content_(settings|articles)/i.test(message)) throw error;
+		if (!/no such table: (?:main\.)?site_content_(settings|articles|automation(?:_runs)?)/i.test(message)) throw error;
 		await initialize(env.db);
 		return operation(env.db);
 	}
@@ -127,16 +137,19 @@ function readSlideLink(value) {
 	}
 }
 
+function readArticleText(input, required = false) {
+	return {
+		title: readText(input?.title, '文章标题', 120, required),
+		seoTitle: readText(input?.seoTitle, 'SEO 标题', 120),
+		description: readText(input?.description, '文章摘要', 320),
+		body: readText(input?.body, '文章正文', 30000, required)
+	};
+}
+
 function readArticle(input) {
 	const slug = readText(input?.slug, '文章链接', 96, true);
 	if (!articleSlug.test(slug)) throw new BizError('文章链接只支持小写英文字母、数字和连接号。');
-	return {
-		slug,
-		title: readText(input.title, '文章标题', 120, true),
-		seoTitle: readText(input.seoTitle, 'SEO 标题', 120),
-		description: readText(input.description, '文章摘要', 320),
-		body: readText(input.body, '文章正文', 30000, true)
-	};
+	return { slug, ...readArticleText(input, true) };
 }
 
 function readArticleId(value) {
@@ -148,6 +161,109 @@ function readArticleId(value) {
 
 function adminArticle(row) {
 	return { ...row, published: row.published === 1 };
+}
+
+async function requestArticleAI(env, system, user, maxTokens) {
+	if (typeof env.ai?.run !== 'function') throw new BizError('当前 Worker 未启用 Workers AI，可以手动撰写文章。');
+	let draft;
+	try {
+		draft = await runJsonModel(env, [
+			{ role: 'system', content: system },
+			{ role: 'user', content: user }
+		], 0.4, maxTokens);
+	} catch {
+		throw new BizError('AI 未返回有效草稿，请重试或手动撰写。');
+	}
+	if (draft?.error) throw new BizError('请填写域名邮箱使用、管理或排查相关的内容。');
+	if (!draft || typeof draft !== 'object' || Array.isArray(draft)) {
+		throw new BizError('AI 未返回有效草稿，请重试或手动撰写。');
+	}
+	return draft;
+}
+
+const draftingPolicy = '你是邮箱帮助中心的编辑。只接受域名邮箱的正常设置、使用、管理和收发排查主题，不生成滥用邮件或规避防护的指南。拒绝其他主题时只返回 {"error":true}。输出有效 JSON 对象。正文为简体中文，以空行分段，可以用 ## 标注小标题，不写 HTML。提供适用条件、实际步骤和验证方法，避免重复和虚构功能，不承诺搜索排名。';
+
+async function articleTitles(env, id = null) {
+	const { results } = await withContentTables(env, db => db.prepare(`
+		SELECT slug, title, seo_title AS seoTitle FROM site_content_articles WHERE (? IS NULL OR id <> ?)
+			ORDER BY updated_at DESC, id DESC
+	`).bind(id, id).all());
+	return results;
+}
+
+async function getAutomation(env) {
+	const row = await withContentTables(env, db => db.prepare(`
+		SELECT automation.enabled, latest.started_at AS lastRunAt, latest.status AS lastStatus,
+			draft.title AS lastDraftTitle, draft.id AS lastDraftId
+		FROM site_content_automation AS automation
+		LEFT JOIN (SELECT started_at, status FROM site_content_automation_runs ORDER BY day DESC LIMIT 1) AS latest
+		LEFT JOIN site_content_articles AS draft ON draft.id = (
+			SELECT runs.draft_id FROM site_content_automation_runs AS runs
+			JOIN site_content_articles AS retained ON retained.id = runs.draft_id
+			WHERE runs.status = 'succeeded' ORDER BY runs.day DESC LIMIT 1
+		)
+		WHERE automation.id = 1
+	`).first());
+	return {
+		enabled: row?.enabled === 1,
+		lastRunAt: row?.lastRunAt ?? null,
+		lastStatus: row?.lastStatus ?? null,
+		lastDraftTitle: row?.lastDraftTitle ?? null,
+		lastDraftId: row?.lastDraftId ?? null
+	};
+}
+
+export async function runDailyArticle(env, scheduledTime) {
+	const day = new Date(scheduledTime + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
+	const claimed = await withContentTables(env, db => db.prepare(`
+		INSERT INTO site_content_automation_runs (day, started_at, status)
+		SELECT ?, ?, 'running' WHERE (SELECT enabled FROM site_content_automation WHERE id = 1) = 1
+		ON CONFLICT(day) DO NOTHING RETURNING day
+	`).bind(day, new Date().toISOString()).first());
+	if (!claimed) return;
+
+	try {
+		const existing = await articleTitles(env);
+		const { results: usedTopics } = await env.db.prepare(`
+			SELECT topic_slug AS slug FROM site_content_automation_runs
+			WHERE topic_slug IS NOT NULL AND status IN ('succeeded', 'topics-exhausted')
+		`).all();
+		const usedSlugs = new Set([...existing, ...usedTopics].map(row => row.slug));
+		const curated = dailyTopics.find(([slug, title]) => !usedSlugs.has(slug)
+			&& !existing.some(article => similarArticleTitle(title, article.title)));
+		const direction = dailyTopics[Math.floor(Date.parse(day) / 86_400_000) % dailyTopics.length][1];
+		const slug = curated?.[0] ?? `mail-guide-${day}`;
+		const topic = curated?.[1] ?? `围绕「${direction}」选择一个尚未写过的更具体问题。已用标题（仅供查重）：${JSON.stringify(existing.slice(0, 40).map(row => row.title))}`;
+		const draft = readArticleText(await requestArticleAI(env,
+			draftingPolicy + ' 字段仅为 title、seoTitle、description、body。',
+			topic, 2400), true);
+
+		if (existing.some(article => similarArticleTitle(draft.title, article.title))) {
+			await env.db.prepare("UPDATE site_content_automation_runs SET status = 'topics-exhausted', topic_slug = ? WHERE day = ?")
+				.bind(slug, day).run();
+			return;
+		}
+
+		const updatedAt = new Date().toISOString();
+		await env.db.batch([
+			env.db.prepare(`
+				INSERT INTO site_content_articles (slug, title, seo_title, description, body, published, published_at, updated_at)
+				SELECT ?, ?, ?, ?, ?, 0, NULL, ? WHERE NOT EXISTS (
+					SELECT 1 FROM site_content_articles WHERE title = ? COLLATE NOCASE
+				)
+			`).bind(slug, draft.title, draft.seoTitle, draft.description, draft.body, updatedAt, draft.title),
+			env.db.prepare(`
+				UPDATE site_content_automation_runs
+				SET status = CASE WHEN changes() = 1 THEN 'succeeded' ELSE 'topics-exhausted' END,
+					topic_slug = ?,
+					draft_id = CASE WHEN changes() = 1 THEN (SELECT id FROM site_content_articles WHERE slug = ?) ELSE NULL END
+				WHERE day = ?
+			`).bind(slug, slug, day)
+		]);
+	} catch (error) {
+		await env.db.prepare("UPDATE site_content_automation_runs SET status = 'failed' WHERE day = ?").bind(day).run();
+		console.error('Daily article draft generation failed', error.name);
+	}
 }
 
 const imageTypes = {
@@ -261,26 +377,33 @@ const siteContentService = {
 		await withContentTables(env, db => db.prepare('DELETE FROM site_content_articles WHERE id = ?').bind(id).run());
 	},
 
+	getAutomation,
+
+	async setAutomation(env, input) {
+		if (typeof input?.enabled !== 'boolean') throw new BizError('请选择是否启用每日草稿。');
+		await withContentTables(env, db => db.prepare('UPDATE site_content_automation SET enabled = ? WHERE id = 1')
+			.bind(input.enabled ? 1 : 0).run());
+		return getAutomation(env);
+	},
+
+	async checkArticle(env, input) {
+		const id = input?.id == null ? null : readArticleId(input.id);
+		const slug = readText(input?.slug, '文章链接', 96);
+		const article = { slug, ...readArticleText(input) };
+		return { issues: articleQuality(article, await articleTitles(env, id)) };
+	},
+
+	async optimizeArticle(env, input) {
+		const article = readArticleText(input, true);
+		const instructions = draftingPolicy + ' 优化提供的草稿，保留可辨认的事实、原有来源和实操步骤。把无依据的保证改为有条件的表述。字段仅为 title、seoTitle、description、body。';
+		const optimized = await requestArticleAI(env, instructions, JSON.stringify(article), 4000);
+		return readArticleText(optimized, true);
+	},
+
 	async draftArticle(env, input) {
 		const topic = readText(input?.topic, '文章主题', 300, true);
-		if (typeof env.ai?.run !== 'function') throw new BizError('当前 Worker 未启用 Workers AI，可以手动撰写文章。');
-		let draft;
-		try {
-			const result = await env.ai.run(env.ai_model || '@cf/meta/llama-3.1-8b-instruct-fast', {
-				messages: [
-					{ role: 'system', content: '你是邮箱帮助中心的编辑。只接受域名邮箱的正常设置、使用、管理和收发排查主题，不生成滥用邮件或规避防护的指南。拒绝其他主题时只返回 {"error":true}。输出有效 JSON 对象，字段为 slug（小写英文短链接，用连字符分隔）、title（中文标题）、seoTitle（中文 SEO 标题）、description（简短摘要）、body（简体中文纯文本正文，用空行分段，可用纯文本小标题，不写 HTML 或 Markdown 标签）。写一篇实用草稿，不虚构产品功能或保证索引和排名。' },
-					{ role: 'user', content: topic }
-				],
-				temperature: 0.4,
-				max_tokens: 1800
-			});
-			const content = typeof result === 'string' ? result : result?.response;
-			draft = typeof content === 'string' ? JSON.parse(content.trim().replace(/^```(?:json)?\s*|\s*```$/gi, '')) : content;
-		} catch {
-			throw new BizError('AI 未返回有效草稿，请重试或手动撰写。');
-		}
-		if (draft?.error) throw new BizError('请填写域名邮箱使用、管理或排查相关的主题。');
-		if (!draft || typeof draft !== 'object') throw new BizError('AI 未返回有效草稿，请重试或手动撰写。');
+		const draft = await requestArticleAI(env, draftingPolicy
+			+ ' 字段为 slug（小写英文短链接，用连字符分隔）、title、seoTitle、description、body。', topic, 1800);
 		return readArticle(draft);
 	}
 };

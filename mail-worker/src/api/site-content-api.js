@@ -12,6 +12,14 @@ app.put('/site-content/settings', async c => {
 	return c.json(result.ok(await siteContentService.saveSettings(c.env, await c.req.json())));
 });
 
+app.get('/site-content/automation', async c => {
+	return c.json(result.ok(await siteContentService.getAutomation(c.env)));
+});
+
+app.put('/site-content/automation', async c => {
+	return c.json(result.ok(await siteContentService.setAutomation(c.env, await c.req.json())));
+});
+
 app.post('/site-content/image', bodyLimit({
 	maxSize: 6 * 1024 * 1024,
 	onError: () => { throw new BizError('图片不得超过 4 MB。', 413); }
@@ -25,6 +33,14 @@ app.get('/site-content/articles/:id', async c => {
 
 app.post('/site-content/articles', async c => {
 	return c.json(result.ok(await siteContentService.saveArticle(c.env, await c.req.json())));
+});
+
+app.post('/site-content/articles/check', async c => {
+	return c.json(result.ok(await siteContentService.checkArticle(c.env, await c.req.json())));
+});
+
+app.post('/site-content/articles/optimize', async c => {
+	return c.json(result.ok(await siteContentService.optimizeArticle(c.env, await c.req.json())));
 });
 
 app.delete('/site-content/articles/:id', async c => {

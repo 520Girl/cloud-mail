@@ -1,5 +1,5 @@
 <template>
-  <div class="auth-consent">
+  <div class="auth-consent" :class="{ 'has-error': showError }">
     <input
       :id="id"
       ref="input"
@@ -48,19 +48,44 @@ defineExpose({ validate });
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
-  gap: 8px;
-  margin: 0 0 14px;
+  gap: 10px;
+  margin: 2px 0 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--mail-border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--mail-accent-surface) 32%, var(--el-bg-color));
   color: var(--el-text-color-primary);
   font-size: .875rem;
   line-height: 1.65;
 }
 
 .auth-consent input {
-  width: 24px;
-  height: 24px;
-  margin: 0;
-  accent-color: var(--el-color-primary);
+  display: grid;
+  place-items: center;
+  appearance: none;
+  width: 21px;
+  height: 21px;
+  margin: 1px 0 0;
+  border: 1px solid var(--mail-muted);
+  border-radius: 5px;
+  background: var(--el-bg-color);
   cursor: pointer;
+}
+
+.auth-consent input:checked {
+  border-color: var(--el-color-primary);
+  background: var(--el-color-primary);
+  color: var(--el-bg-color);
+}
+
+.auth-consent input:checked::after {
+  width: 5px;
+  height: 9px;
+  margin-top: -2px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  content: "";
+  transform: rotate(45deg);
 }
 
 .auth-consent input:focus-visible {
@@ -68,9 +93,17 @@ defineExpose({ validate });
   outline-offset: 2px;
 }
 
+.auth-consent.has-error {
+  border-color: var(--el-color-danger);
+}
+
+@media (forced-colors: active) {
+  .auth-consent input { appearance: auto; }
+  .auth-consent input::after { display: none; }
+}
+
 .auth-consent-label label { cursor: pointer; }
 .auth-consent a {
-  margin-inline: .15em;
   color: var(--mail-accent-ink);
   text-underline-offset: .2em;
   white-space: nowrap;

@@ -27,3 +27,19 @@ export function deleteSiteArticle(id) {
 export function generateSiteArticle(topic) {
     return http.post('/site-content/ai', {topic}, {timeout: 90000})
 }
+
+export function getSiteArticleAutomation() {
+    return http.get('/site-content/automation')
+}
+
+export function saveSiteArticleAutomation(enabled) {
+    return http.put('/site-content/automation', {enabled})
+}
+
+export function checkSiteArticle(article) {
+    return http.post('/site-content/articles/check', article)
+}
+
+export function optimizeSiteArticle(article) {
+    return http.post('/site-content/articles/optimize', article, {timeout: 90000})
+}

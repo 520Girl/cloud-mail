@@ -39,7 +39,9 @@
 - 「首页文案与页脚」可以改品牌文字、主标题、介绍和登录提示。服务协议和隐私政策分别位于 `/terms/` 和 `/privacy/`。这两个页面提供本站草案，正式使用前请按实际运营主体、联系邮箱和数据保存期限确认内容。备案、许可和版权字段留空时不会出现在页脚，只填写本站已核实的信息。
 - 「首页文案与页脚」里的公开联系邮箱会显示在 `/contact/`，可从登录页和邮箱文章区打开。隐私联系邮箱单独配置。
 - 登录、注册和第三方登录前，需要主动勾选同意本站服务协议与隐私政策。直接对接登录和注册接口的客户端需在用户确认后提交 JSON 布尔值 `agreed: true`。
-- `/help/` 是公开文章区。已发布文章通过 `/help/<链接短名>/` 单独访问，并自动加入 `/sitemap.xml`。启用 Workers AI 的站点可以先生成草稿，再由管理员编辑和发布。
+- `/help/` 是公开文章区。已发布文章通过 `/help/<链接短名>/` 单独访问，并自动加入 `/sitemap.xml`。管理员可以检查文章质量，或使用 Workers AI 生成草稿和修订稿。
+- 在「系统设置 → 站点内容 → 公开文章」可以开启每日草稿。绑定 Workers AI 后，Worker 在北京时间每天 09:00 尝试生成一篇域名邮箱文章。草稿由管理员核对后发布。
+- Workers AI 默认使用 `@cf/zai-org/glm-4.7-flash`，可使用 [Workers AI 每日免费额度](https://developers.cloudflare.com/workers-ai/platform/pricing/)。通过 GitHub Actions 部署时，留空 `AI_MODEL` 即可使用默认值。
 - 请将 GitHub Actions 仓库变量 `VITE_SITE_URL` 设为实际访问邮箱网站的地址（例如 `https://mail.example.com`），让 sitemap 和网页规范链接统一使用它。本地构建也可以在 `mail-vue/.env.release.local` 中设置同名变量。未设置时 Worker 使用访问的域名。
 - 样式、代码和帮助内容随 Worker 的新版静态资源一起发布。通过 GitHub Actions 更新已有站点时，沿用原来的 Worker 名称、`D1_DATABASE_ID`、`KV_NAMESPACE_ID`，以及已有的 `R2_BUCKET_NAME`，以继续使用现有数据。网页内保存的系统设置无需重新发布。
 
