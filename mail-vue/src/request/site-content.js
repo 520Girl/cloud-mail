@@ -52,8 +52,12 @@ export function getSiteArticleAutomation() {
     return http.get('/site-content/automation')
 }
 
-export function saveSiteArticleAutomation(enabled) {
-    return http.put('/site-content/automation', {enabled})
+export function saveSiteArticleAutomation(options) {
+    return http.put('/site-content/automation', typeof options === 'boolean' ? {enabled:options} : options)
+}
+
+export function getSiteArticleReferences() {
+    return http.get('/site-content/automation/sources', {timeout:30000})
 }
 
 export function checkSiteArticle(article) {

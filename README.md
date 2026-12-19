@@ -43,6 +43,8 @@
 - 默认三篇文章面向普通用户，保留原有链接，介绍添加与切换邮箱、收件问题检查及单封转发。AI 选题围绕日常邮箱使用、多邮箱整理和账号安全；自动转发说明由管理员协助，不指导普通用户部署或修改域名设置。
 - 已有实例的文章保存在 D1，更新代码不会覆盖编辑过的内容。需要更新原先三篇默认文章时，先备份 D1，再在对应数据库执行 [`mail-worker/sql/refresh-starter-articles.sql`](mail-worker/sql/refresh-starter-articles.sql)。脚本逐字段核对旧默认内容（兼容旧品牌），仅更新未改动的文章，保留 ID、链接、发布状态、首次发布时间和翻译关联；已编辑或已删除的文章不会被替换或重建，可在后台手动修改。重复执行不会再次更新已替换的文章。
 - 在「系统设置 → 站点内容 → 公开文章」可以开启每日草稿。绑定 Workers AI 后，Worker 在北京时间每天 09:00 尝试生成一篇面向普通用户的邮箱使用或多邮箱管理文章。草稿由管理员核对后发布。
+- 每日草稿支持两个独立的可选项，默认关闭：「参考近期官方公开资料」使用 Google Workspace 的 Gmail RSS 与 Microsoft Outlook Blog RSS，筛选近 120 天与邮箱有关的标题和摘要，保留来源与发布日期，按来源链接去重，缓存 6 小时。获取不到相关资料时回到常规选题。它提供近期选题线索，不代表全网热度或完整报道，不抓取搜索结果页，也不需要搜索 API 密钥。
+- 「预览近期选题来源」只读取公开资料，不调用 AI。「自动整理每日初稿」会在起草后额外调用一次 AI 编辑，仍然每天最多保存一篇待审核中文草稿；会额外消耗模型额度。人工的「检查文章」是规则提示，「预览 AI 润色」是可预览并选择应用的编辑稿，两者均不是 AI 文本检测，也不能保证收录、排名或规避内容滥用判断。来源与事实仍需人工核实，不能通过替换第三方文章用词冒充原创。
 - Workers AI 默认使用 `@cf/zai-org/glm-4.7-flash`，可使用 [Workers AI 每日免费额度](https://developers.cloudflare.com/workers-ai/platform/pricing/)。通过 GitHub Actions 部署时，留空 `AI_MODEL` 即可使用默认值。
 - 请将 GitHub Actions 仓库变量 `VITE_SITE_URL` 设为实际访问邮箱网站的地址（例如 `https://mail.example.com`），让 sitemap 和网页规范链接统一使用它。本地构建也可以在 `mail-vue/.env.release.local` 中设置同名变量。未设置时 Worker 使用访问的域名。
 - 样式、代码和帮助内容随 Worker 的新版静态资源一起发布。通过 GitHub Actions 更新已有站点时，沿用原来的 Worker 名称、`D1_DATABASE_ID`、`KV_NAMESPACE_ID`，以及已有的 `R2_BUCKET_NAME`，以继续使用现有数据。网页内保存的系统设置无需重新发布。
@@ -50,6 +52,7 @@
 ### 多语言首页与搜索引擎
 
 - `/`、`/en/`、`/ru/`、`/ja/` 分别是中文、英文、俄文、日文公开首页。每页都有该语言的正文、独立规范网址和双向 `hreflang`，都列在 `/sitemap.xml`。
+- sitemap 同时声明 `xmlns:xhtml` 并输出 `xhtml:link rel="alternate"`：首页四语互指（包含自身及首页 `x-default`），帮助目录四语互指，文章仅关联同一翻译组内已发布的版本。草稿、下线和删除的版本不会出现在 sitemap 或其他版本的 alternate 中；原有 HTML `hreflang` 与各页面自身 canonical 继续保留。静态构建与 Worker 动态 sitemap 共用同一生成器。
 - 文章管理按翻译组显示，每页 10/20/50 组，支持按标题、SEO 标题或链接搜索，以及语言、含草稿、含已发布、未齐四语筛选。搜索与分页在数据库中完成；翻译关联下拉框支持远程搜索。
 - 新流程：保存中文稿 → 点击「确认中文并生成三语草稿」→ 打开英、俄、日版本，修改后保存并点击「审核通过当前语言」→「一键发布四语」。中文确认会自动提交三次翻译请求，成功的版本保留，失败可重试；关闭页面后可再次操作补齐。已发布译文不会自动覆盖，需要先改为草稿并保存，或人工对照新中文修改、保存和重新审核。
 - 审核与具体正文版本绑定；修改标题、摘要、正文、链接、语言或翻译分组后需要重新审核。发布接口核对四语齐全、各自已审核且对应当前中文稿，再用一条数据库更新同时发布，避免只发布部分版本。审核状态使用原 D1 内自动创建的新表保存，无需重新绑定存储。
@@ -181,3 +184,5 @@ pnpm exec wrangler dev --config tests/article-workflow/wrangler.json --local --p
 ```
 
 另一个终端在 `mail-worker` 中运行 `python tests/article-workflow/test.py`。覆盖确认中文、三语生成失败重试、未审核拒绝发布、四语同时发布、sitemap/hreflang、修改后审核失效、分组搜索与数据库分页。再次完整运行时请使用新的本地状态目录。
+
+同一个模拟 Worker 中还可运行 `python tests/article-workflow/references.py`，检查公开资料选题、来源保留、可选编辑和失败回退，不调用真实模型。RSS 解析、来源限制和 sitemap 互译标记可在 `mail-worker` 中用 `node --test tests/site-sitemap.test.mjs tests/article-references.test.mjs` 检查。

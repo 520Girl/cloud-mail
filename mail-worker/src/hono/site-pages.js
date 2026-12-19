@@ -3,6 +3,7 @@ import { siteBrand } from '../const/site-brand.js';
 import { articleUrl, homeAlternates, homeLocales, resolveHomeLocale, translatedHomeLocales } from '../const/site-locales.js';
 
 import { articleCopy } from '../const/article-locales.js';
+import { renderSiteSitemap } from '../const/site-sitemap.js';
 const scalarEscapes = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const escapeMarkup = (value) => String(value).replace(/[&<>"']/g, (character) => scalarEscapes[character]);
 const articlePath = articleUrl;
@@ -107,12 +108,28 @@ function pageWithMetadata(request, template, metadata, decorate = (rewriter) => 
 	return responseFor(request, page.body, 'text/html; charset=utf-8', status, headers);
 }
 
+function articleInlineText(value) {
+	let end = 0;
+	let result = '';
+	for (const match of value.matchAll(/https?:\/\/[^\s<>"'（）)\]]+/gu)) {
+		const url = match[0].replace(/[.,;!?，。；！？]+$/u, '');
+		result += escapeMarkup(value.slice(end, match.index));
+		try {
+			const parsed = new URL(url);
+			result += parsed.username || parsed.password ? escapeMarkup(url)
+				: `<a href="${escapeMarkup(parsed.href)}" target="_blank" rel="noopener noreferrer">${escapeMarkup(url)}</a>`;
+		} catch { result += escapeMarkup(url); }
+		end = match.index + url.length;
+	}
+	return result + escapeMarkup(value.slice(end));
+}
+
 function helpDetail(article, copy) {
 	const body = article.body.trim().split(/\r?\n\s*\r?\n/).map((block) => {
 		const lines = block.split(/\r?\n/);
 		const heading = lines[0].match(/^##\s+(.+)$/);
-		if (!heading) return `<p>${lines.map(escapeMarkup).join('<br>')}</p>`;
-		const paragraph = lines.length > 1 ? `<p>${lines.slice(1).map(escapeMarkup).join('<br>')}</p>` : '';
+		if (!heading) return `<p>${lines.map(articleInlineText).join('<br>')}</p>`;
+		const paragraph = lines.length > 1 ? `<p>${lines.slice(1).map(articleInlineText).join('<br>')}</p>` : '';
 		return `<h2>${escapeMarkup(heading[1])}</h2>${paragraph}`;
 	}).join('\n');
 	const date = article.updatedAt.slice(0, 10);
@@ -335,14 +352,8 @@ export async function serveSitePage(request, env, url) {
 		}
 		if (pathname === '/sitemap.xml') {
 			const articles = await listPublishedArticles(env);
-			const pages = [...homeLocales, ...homeLocales.map(locale => ({path: locale.path + 'help/'})), { path: '/contact/' }, ...articles.map((article) => ({
-				path: articlePath(article.slug, article.language),
-				modified: article.updatedAt,
-			}))];
-			const urls = pages.map(({ path, modified }) => `<url><loc>${escapeMarkup(new URL(path, origin).href)}</loc>` +
-				(modified ? `<lastmod>${escapeMarkup(modified)}</lastmod>` : '') + '</url>').join('\n');
 			return responseFor(request,
-				`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
+				renderSiteSitemap(origin, articles),
 				'application/xml; charset=utf-8');
 		}
 		if (pathname === '/help/' || helpMatch || localizedHelp) return await renderHelp(request, env, origin, localizedHelp?.[2] || helpMatch?.[1], helpLocale);

@@ -16,6 +16,10 @@ app.get('/site-content/automation', async c => {
 	return c.json(result.ok(await siteContentService.getAutomation(c.env)));
 });
 
+app.get('/site-content/automation/sources', async c => {
+	return c.json(result.ok(await siteContentService.recentReferences(c.env)));
+});
+
 app.put('/site-content/automation', async c => {
 	return c.json(result.ok(await siteContentService.setAutomation(c.env, await c.req.json())));
 });

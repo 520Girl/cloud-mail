@@ -1,5 +1,11 @@
 export default {
     "zh": {
+        "useRecentSources": "参考近期官方公开资料",
+        "recentSourcesHint": "从 Gmail 与 Outlook 官方订阅源获取选题参考，保留链接和日期；没有相关新资料时使用常规选题。公开资料不等于全网热点，首次使用需开启。",
+        "polishDailyDraft": "自动整理每日初稿",
+        "polishDailyHint": "初稿生成后再编辑一次，仍只保存待审核草稿。开启后每天会额外使用一次 AI 请求额度，不保证通过任何 AI 检测。",
+        "previewRecentSources": "预览近期选题来源",
+        "noRecentSources": "暂未获取到近期相关资料，可继续使用常规选题。",
         "articleLibrary": "文章库",
         "searchArticles": "搜索标题、SEO 标题或链接",
         "search": "搜索",
@@ -32,6 +38,12 @@ export default {
         "groupPublishHint": "新稿通过上方“一键发布四语”公开；已发布版本可改为草稿后保存。"
     },
     "en": {
+        "useRecentSources": "Use recent official references",
+        "recentSourcesHint": "Use Gmail and Outlook public feeds for ideas, keeping source links and dates. Fall back to regular topics when unavailable. This is not a live popularity ranking. Opt in to enable.",
+        "polishDailyDraft": "Edit the daily draft automatically",
+        "polishDailyHint": "Runs one additional AI editing request per daily draft, consuming additional quota. Drafts still require review; no AI detection outcome is guaranteed.",
+        "previewRecentSources": "Preview recent references",
+        "noRecentSources": "No recent relevant references are available. Regular topics remain available.",
         "articleLibrary": "Article library",
         "searchArticles": "Search titles, SEO titles or URLs",
         "search": "Search",

@@ -1,7 +1,7 @@
-import {homeAlternates, homeLocales, resolveHomeLocale, translatedHomeLocales} from '../../mail-worker/src/const/site-locales.js'
+import {homeAlternates, resolveHomeLocale, translatedHomeLocales} from '../../mail-worker/src/const/site-locales.js'
 import {renderLocalizedHome} from './localized-pages.js'
+import {renderSiteSitemap} from '../../mail-worker/src/const/site-sitemap.js'
 
-const publicPages = [...homeLocales.flatMap(locale => [locale.path, locale.path + 'help/']), '/contact/']
 const verificationVariables = {
     VITE_GOOGLE_SITE_VERIFICATION: 'google-site-verification',
     VITE_BING_SITE_VERIFICATION: 'msvalidate.01',
@@ -84,11 +84,10 @@ export function siteSeo(siteUrl, env = {}) {
             this.emitFile({ type: 'asset', fileName: 'robots.txt', source: sitemap ? `${rules}Sitemap: ${sitemap}\n` : rules })
             if (!site) return
 
-            const urls = publicPages.map(page => `  <url><loc>${new URL(page, site).href}</loc></url>`).join('\n')
             this.emitFile({
                 type: 'asset',
                 fileName: 'sitemap.xml',
-                source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
+                source: renderSiteSitemap(site),
             })
         },
     }

@@ -205,6 +205,20 @@
                     />
                   </div>
                   <p class="details">{{ t('automationSchedule') }}</p>
+                  <el-checkbox :model-value="automation?.useRecentSources ?? false" :disabled="!automation || automationBusy"
+                    @change="value => updateAutomationOptions({useRecentSources:value})">{{ t('useRecentSources') }}</el-checkbox>
+                  <p class="details">{{ t('recentSourcesHint') }}</p>
+                  <el-checkbox :model-value="automation?.polishDrafts ?? false" :disabled="!automation || automationBusy || !aiAvailable"
+                    @change="value => updateAutomationOptions({polishDrafts:value})">{{ t('polishDailyDraft') }}</el-checkbox>
+                  <p class="details">{{ t('polishDailyHint') }}</p>
+                  <el-button size="small" :loading="busy === 'sources'" :disabled="!!busy" @click="previewRecentSources">{{ t('previewRecentSources') }}</el-button>
+                  <div v-if="sourcePreview" class="reference-preview">
+                    <p v-if="!sourcePreview.length" class="details">{{ t('noRecentSources') }}</p>
+                    <p v-for="item in sourcePreview" :key="item.url" class="details">
+                      <a :href="item.url" target="_blank" rel="noopener noreferrer">{{ item.title }}</a>
+                      <br>{{ item.provider }} · {{ item.publishedAt.slice(0,10) }}
+                    </p>
+                  </div>
                   <p v-if="automationFailed" class="details" role="status">{{ t('automationLoadFailed') }}</p>
                   <div v-if="automation && !automationFailed" class="automation-status" role="status">
                     <p>{{ t(automationStatus) }}</p>
@@ -422,6 +436,7 @@ import {
   getSiteArticleGroup,
   reviewSiteArticle,
   publishSiteArticleGroup,
+  getSiteArticleReferences,
 } from '@/request/site-content.js'
 import {fileToBase64} from '@/utils/file-utils.js'
 import messages from './messages.js'
@@ -483,6 +498,7 @@ const aiAvailable = ref(false)
 const automation = ref(null)
 const automationBusy = ref(false)
 const automationFailed = ref(false)
+const sourcePreview = ref(null)
 const review = ref(null)
 const revision = ref(null)
 const checkHeading = ref(null)
@@ -570,16 +586,27 @@ async function refreshAutomation() {
 }
 
 async function toggleAutomation(enabled) {
+  return updateAutomationOptions({enabled})
+}
+
+async function updateAutomationOptions(options) {
   if (automationBusy.value) return
   automationBusy.value = true
   try {
-    automation.value = await saveSiteArticleAutomation(enabled)
+    automation.value = await saveSiteArticleAutomation(options)
     automationFailed.value = false
   } catch {
     // Keep the last saved state when the request fails.
   } finally {
     automationBusy.value = false
   }
+}
+
+async function previewRecentSources() {
+  await runAction('sources', async () => {
+    const data = await getSiteArticleReferences()
+    sourcePreview.value = data.items
+  })
 }
 
 async function runAction(operation, action) {
@@ -1113,6 +1140,9 @@ async function generateDraft() {
   gap: 14px;
   min-width: 0;
 }
+.automation-panel :deep(.el-checkbox) { height: auto; }
+.automation-panel :deep(.el-checkbox__label) { white-space: normal; overflow-wrap: anywhere; }
+.reference-preview a { overflow-wrap: anywhere; }
 
 .article-editor {
   min-width: 0;

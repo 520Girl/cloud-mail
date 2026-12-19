@@ -83,5 +83,12 @@ export function articleQuality(article, existing) {
 	if (/保证|100\s*%|官方要求|(?:上限|限制|最长|最短|最多|最少)\W{0,2}\d|\b(?:guarantee|conclusive)\b/iu.test(body)) {
 		issues.push({ level: 'warning', message: '文中可能含有保证或具体限制。发布前请对照官方资料，注明适用条件和来源。' });
 	}
+	if (/近日|最近发布|最新政策|最新公告|官方宣布|研究显示|调查显示|据统计|\b(?:recently announced|latest policy|research shows|according to a survey)\b/iu.test(body)
+		&& !/https?:\/\/\S+/iu.test(body)) {
+		issues.push({ level: 'warning', message: '涉及近期消息、政策或统计，但未列出来源链接。请核对原始资料、日期和适用范围；无法确认的内容应删除。' });
+	}
+	if (/随着(?:科技|互联网|信息技术)的|在当今(?:数字化|信息化|快节奏)|\b(?:in today.s digital age|in conclusion)\b/iu.test(body)) {
+		issues.push({ level: 'info', message: '可以删减泛泛的背景或总结，直接说明读者遇到的问题，补充本站适用条件和具体例子。这是表达建议，不是 AI 检测。' });
+	}
 	return issues;
 }
