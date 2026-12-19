@@ -8,11 +8,14 @@ import oauthService from './service/oauth-service';
 import analysisService from './service/analysis-service';
 import { handleWsUpgrade } from './websocket/connect';
 import proxyService from './service/proxy-service';
+import { serveSitePage } from './hono/site-pages.js';
 export { MailHub } from './websocket/hub'; // Durable Object 必须从 Worker 入口导出
 export default {
 	 async fetch(req, env, ctx) {
 
 		const url = new URL(req.url)
+		const sitePage = await serveSitePage(req, env, url);
+		if (sitePage) return sitePage;
 
 		// WebSocket：浏览器连 /realtime，转到 MailHub Durable Object
 		if (url.pathname === '/realtime') {

@@ -62,6 +62,9 @@ export default defineConfig(({mode}) => {
                 input: {
                     app: path.resolve(__dirname, 'index.html'),
                     help: path.resolve(__dirname, 'help/index.html'),
+                    contact: path.resolve(__dirname, 'contact/index.html'),
+                    terms: path.resolve(__dirname, 'terms/index.html'),
+                    privacy: path.resolve(__dirname, 'privacy/index.html'),
                 },
             },
             target: 'es2022',

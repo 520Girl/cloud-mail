@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>隐私政策 · 栖信邮</title>
+  <meta name="description" content="栖信邮隐私政策草案，说明邮件、账户与运行信息的处理用途、保存和个人信息请求方式。">
+  <meta name="robots" content="noindex, follow">
+  <link rel="icon" href="/qixin-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../help/help.css">
+  <link rel="stylesheet" href="../legal/legal.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳到正文</a>
+  <header class="site-header legal-header">
+    <a class="wordmark" href="/">
+      <img src="/qixin-mark.svg" width="36" height="36" alt="">
+      <span>栖信邮</span>
+    </a>
+    <nav class="site-actions" aria-label="站点导航">
+      <a class="library-link" href="/help/">邮箱帮助</a>
+      <a class="button" href="/">打开邮箱</a>
+    </nav>
+  </header>
+
+  <main id="main-content">
+    <div class="intro">
+      <h1>隐私政策</h1>
+      <p>了解账户信息和邮件数据的处理方式。</p>
+    </div>
+    <article class="article-body legal-document" aria-label="隐私政策正文">
+      <p class="legal-draft"><strong>政策草案。</strong>本页描述栖信邮能够进行的数据处理。正式采用前，本实例运营者需结合实际启用的功能、服务商、数据保存安排和适用规则核实并补充。</p>
+
+      <section aria-labelledby="information">
+        <h2 id="information">处理的信息与用途</h2>
+        <ul>
+          <li><strong>账户和设置。</strong>邮箱地址、名称、角色、账号偏好，以及用于校验密码的哈希和盐，用于注册、登录、访问控制和提供个性化设置。使用第三方登录时，可处理该服务商返回的账号标识、邮箱和昵称，以完成登录或绑定。</li>
+          <li><strong>邮件和附件。</strong>邮件地址、主题、正文、附件、时间、投递状态和星标等信息，用于收发、搜索、管理邮件及执行你设置的转发。某些管理角色可以按其权限管理本实例的邮箱或邮件。</li>
+          <li><strong>验证和运行信息。</strong>可处理 IP 地址、验证次数和请求时间等信息，用于人机验证、限制异常请求及排查服务问题。实际运行日志的采集方式取决于部署环境。</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="storage">
+        <h2 id="storage">存储和浏览器数据</h2>
+        <p>在 Cloudflare 部署中，D1 存放账户和邮件记录，KV 用于会话信息或服务缓存。附件会按实例配置存放在 R2、KV 或兼容的对象存储中。</p>
+        <p>浏览器本地存储用于保存登录状态和界面设置。草稿及相关附件可保存在当前浏览器中，清理站点数据可能删除这些本地草稿。</p>
+      </section>
+
+      <section aria-labelledby="third-parties">
+        <h2 id="third-parties">邮件投递和外部服务</h2>
+        <p>邮件收发涉及发件方、收件方及各自的邮件服务商。启用 Cloudflare Email 或 Resend 发信时，提供投递所需的地址、内容与附件。启用外部邮箱、Telegram 或 Webhook 转发时，会按转发设置把相应邮件信息交给指定目标。</p>
+        <p>使用第三方登录、人机验证或 Workers AI 识别邮件验证码时，对应服务会处理与该功能有关的信息。具体服务商、处理环节和数据位置依本实例的实际配置而定。</p>
+      </section>
+
+      <section aria-labelledby="retention">
+        <h2 id="retention">保存和删除</h2>
+        <div class="deployment-details">
+          <div data-retention-info hidden>本实例保存说明：<span data-privacy-retention></span></div>
+        </div>
+        <p>不同记录的保存期限取决于收发服务、安全和争议处理等用途，以及适用的保存要求。本实例的自动清理和账户删除设置也会影响实际保留方式。</p>
+        <p>删除会影响本实例保存的资料。已经发送或转发到其他系统的邮件副本，由接收方及相关服务管理。</p>
+      </section>
+
+      <section aria-labelledby="requests">
+        <h2 id="requests">管理个人信息与联系</h2>
+        <p>登录后可以通过设置管理可编辑的账号资料。有关查阅、复制、更正、删除、账户注销、撤回基于同意的处理或了解保存期限的请求，请联系本实例管理员。</p>
+        <div class="deployment-details">
+          <div data-operator-info hidden>运营者：<span data-operator-name></span></div>
+          <div data-privacy-contact hidden>隐私联系邮箱：<a data-privacy-email></a></div>
+        </div>
+        <p>联系时说明涉及的邮箱地址和具体请求。为保护你的账户，管理员可能需要核实身份。请勿提交密码、验证码或不相关的邮件附件。</p>
+      </section>
+    </article>
+  </main>
+
+  <footer class="legal-footer">
+    <nav aria-label="相关页面">
+      <a href="/">返回首页</a>
+      <a href="/contact/">联系我们</a>
+      <a href="/terms/">服务协议</a>
+    </nav>
+  </footer>
+</body>
+</html>

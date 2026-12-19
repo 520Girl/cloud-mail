@@ -44,6 +44,7 @@ const requirePerms = [
 	'/setting/set',
 	'/setting/query',
 	'/setting/setBlacklist',
+	'/site-content',
 	'/user/delete',
 	'/user/setPwd',
 	'/user/setStatus',
@@ -82,7 +83,7 @@ const premKey = {
 	'all-email:query': ['/allEmail/list','/allEmail/latest'],
 	'all-email:delete': ['/allEmail/delete','/allEmail/batchDelete'],
 	'setting:query': ['/setting/query'],
-	'setting:set': ['/setting/set', '/setting/setBackground','/setting/deleteBackground','/setting/setBlacklist'],
+	'setting:set': ['/setting/set', '/setting/setBackground','/setting/deleteBackground','/setting/setBlacklist', '/site-content'],
 	'analysis:query': ['/analysis/echarts'],
 	'reg-key:add': ['/regKey/add'],
 	'reg-key:query': ['/regKey/list','/regKey/history'],
@@ -91,9 +92,12 @@ const premKey = {
 
 app.use('*', async (c, next) => {
 
-	await settingService.query(c);
-
 	const path = c.req.path;
+	if (c.req.method === 'GET' && path === '/site-content/public') {
+		return await next();
+	}
+
+	await settingService.query(c);
 
 	const index = exclude.findIndex(item => {
 		return path.startsWith(item);

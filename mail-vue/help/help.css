@@ -36,7 +36,18 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
   color: var(--ink);
   font-weight: 700;
   text-decoration: none;
+  white-space: nowrap;
 }
+
+.site-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px clamp(10px, 3vw, 22px);
+}
+.site-actions a { white-space: nowrap; }
+.library-link { font-size: .875rem; }
 
 .button {
   padding: 8px 15px;
@@ -59,47 +70,28 @@ h1 { font-size: clamp(2rem, 6vw, 3.8rem); }
 h2 { font-size: 1.35rem; }
 .intro p { margin: 12px 0 0; color: #e3dcff; }
 
-.guide {
-  display: grid;
-  grid-template-columns: 170px minmax(0, 1fr);
-  gap: 24px;
-  margin: 24px 0 56px;
-}
-
-nav {
-  position: sticky;
-  top: 16px;
-  display: grid;
-  align-self: start;
-  gap: 3px;
-  padding: 12px;
-}
-
-nav a {
-  padding: 7px 10px;
-  border-radius: 8px;
-  text-decoration: none;
-}
-
-nav a:hover { background: var(--surface); text-decoration: underline; }
-.articles { display: grid; gap: 14px; }
-
-section {
+.library-content { margin: 24px 0 56px; }
+.article-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 16px; }
+.article-card, .article-body {
   padding: clamp(20px, 4vw, 32px);
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--surface);
-  scroll-margin-top: 20px;
 }
 
-section p, section ol { margin: 12px 0 0; color: var(--muted); }
-section ol { padding-inline-start: 1.45em; margin-bottom: 12px; }
-li + li { margin-top: 8px; }
-
-@media (max-width: 640px) {
-  .guide { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  nav { position: static; display: flex; flex-wrap: wrap; padding: 0; }
+.article-card a { text-decoration: none; color: var(--ink); }
+.article-card a:hover { text-decoration: underline; color: var(--accent); }
+.article-card p { margin: 12px 0 0; color: var(--muted); }
+.article-empty { color: var(--muted); }
+.article-body {
+  max-width: 780px;
+  margin-inline: auto;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
 }
+.article-body h2 { margin-top: 1.3em; }
+.article-body p:last-child { margin-bottom: 0; }
+.article-date { margin-top: 0; color: var(--muted); font-size: .875rem; }
 
 @media (prefers-color-scheme: dark) {
   :root {

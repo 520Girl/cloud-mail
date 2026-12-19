@@ -1,4 +1,4 @@
-const publicPages = ['/', '/help/']
+const publicPages = ['/', '/help/', '/contact/']
 
 export function siteSeo(siteUrl) {
     const site = siteUrl ? new URL(siteUrl) : null
@@ -12,7 +12,7 @@ export function siteSeo(siteUrl) {
         transformIndexHtml(_html, context) {
             if (!site) return []
 
-            const page = context.path.startsWith('/help/') ? '/help/' : '/'
+            const page = context.path.match(/^\/(help|contact|terms|privacy)\//)?.[0] || '/'
             const canonical = new URL(page, site).href
             const image = new URL('/qixin-share.png', site).href
             return [
@@ -24,6 +24,7 @@ export function siteSeo(siteUrl) {
             ]
         },
         generateBundle() {
+            this.emitFile({ type: 'asset', fileName: 'qixin-site.json', source: JSON.stringify({ origin: site?.origin || null }) })
             const rules = 'User-agent: *\nAllow: /\n'
             const sitemap = site ? new URL('/sitemap.xml', site).href : ''
             this.emitFile({ type: 'asset', fileName: 'robots.txt', source: sitemap ? `${rules}Sitemap: ${sitemap}\n` : rules })

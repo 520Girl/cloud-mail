@@ -2,14 +2,15 @@ import app from '../hono/hono';
 import loginService from '../service/login-service';
 import result from '../model/result';
 import userContext from '../security/user-context';
+import { readAgreedAuthRequest } from './auth-consent';
 
 app.post('/login', async (c) => {
-	const token = await loginService.login(c, await c.req.json());
+	const token = await loginService.login(c, await readAgreedAuthRequest(c));
 	return c.json(result.ok({ token: token }));
 });
 
 app.post('/register', async (c) => {
-	const jwt = await loginService.register(c, await c.req.json());
+	const jwt = await loginService.register(c, await readAgreedAuthRequest(c));
 	return c.json(result.ok(jwt));
 });
 

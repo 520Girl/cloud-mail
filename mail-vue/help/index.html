@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>帮助中心 · 栖信邮</title>
-  <meta name="description" content="了解如何使用栖信邮管理多个邮箱、排查 Cloudflare 收件问题、设置转发，以及在升级后继续使用原有邮件数据。">
+  <title>邮箱文章 · 栖信邮</title>
+  <meta name="description" content="学习如何接入自定义域名邮箱、排查收件问题和配置邮件转发。">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="帮助中心 · 栖信邮">
+  <meta property="og:title" content="邮箱文章 · 栖信邮">
   <meta property="og:description" content="域名邮箱入门、收件排查、转发设置与更新说明。">
   <meta property="og:site_name" content="栖信邮">
   <link rel="icon" href="/qixin-mark.svg" type="image/svg+xml">
@@ -18,46 +18,19 @@
       <img src="/qixin-mark.svg" width="36" height="36" alt="">
       <span>栖信邮</span>
     </a>
-    <a class="button" href="/">打开邮箱</a>
+    <div class="site-actions">
+      <a class="library-link" href="/help/">全部文章</a>
+      <a class="library-link" href="/contact/">联系我们</a>
+      <a class="button" href="/">打开邮箱</a>
+    </div>
   </header>
   <main>
     <div class="intro">
-      <h1>帮助中心</h1>
-      <p>了解如何管理邮箱、排查收件和更新网站。</p>
+      <h1 data-page-heading>邮箱文章</h1>
+      <p data-page-summary>学习如何接入自定义域名邮箱、排查收件问题和配置邮件转发。</p>
     </div>
-    <div class="guide">
-      <nav aria-label="帮助主题">
-        <a href="#getting-started">开始使用</a>
-        <a href="#receiving">收件排查</a>
-        <a href="#forwarding">邮件转发</a>
-        <a href="#updates">更新与数据</a>
-      </nav>
-      <div class="articles">
-        <section id="getting-started">
-          <h2>开始使用</h2>
-          <p>用完整邮箱地址登录。在邮箱列表选择你要查看的地址。若管理员已开放新增邮箱权限，可在此添加收件地址。</p>
-          <p>用顶部搜索查找邮件。常用邮件可加星标，尚未发出的邮件可在「草稿」中继续编辑。</p>
-        </section>
-        <section id="receiving">
-          <h2>发得出，收不到</h2>
-          <ol>
-            <li>用外部邮箱给目标地址发一封测试邮件。在 Cloudflare Email Routing 的活动日志按收件地址查找这封邮件。</li>
-            <li>如果没有记录，检查邮箱后缀的 MX 记录是否指向 Cloudflare，并确认域名已启用 Email Routing。</li>
-            <li>如果邮件被转发到外部邮箱，检查收件地址的专用规则。专用规则优先于「全收」。想在本站收件，规则的目标 Worker 须与运行本站的 Worker 一致。</li>
-            <li>如果日志显示 Worker 已处理但收件箱为空，确认地址已添加到本站、选中了正确的邮箱，并检查系统收件设置和 Worker 日志。</li>
-          </ol>
-          <a href="https://developers.cloudflare.com/email-service/configuration/email-routing-addresses/#catch-all-rule">查看 Cloudflare 路由规则</a>
-        </section>
-        <section id="forwarding">
-          <h2>在收件箱保留邮件，同时转发</h2>
-          <p>让 Cloudflare 把来信交给本站 Worker，再通过站内转发设置发往其他已验证的邮箱。管理员也可以配置 Telegram 或 Webhook。</p>
-        </section>
-        <section id="updates">
-          <h2>更新网站会影响邮件吗？</h2>
-          <p>用网页调整系统设置、添加邮箱或收发邮件，保存后即可使用。更新代码、样式、帮助内容或 SEO 构建配置后，需要发布新版本才会反映到线上。</p>
-          <p>发布时继续使用原 Worker 和原 D1、KV、R2 绑定，已有邮件、账号和附件会继续使用原来的数据。若大版本要求升级数据库结构，请先备份，再按版本说明执行迁移。</p>
-        </section>
-      </div>
+    <div class="library-content" data-article-content>
+      <p class="article-empty">邮箱文章需要由栖信邮 Worker 提供。</p>
     </div>
   </main>
 </body>

@@ -18,6 +18,7 @@ const en = {
 	noOsSendAtt: 'Cannot send attachments: object storage not configured',
 	disabledSend: 'Email sending feature is disabled',
 	oauthDisabled: 'This OAuth login is not enabled',
+	authConsentRequired: 'Please agree to the terms of service and privacy policy first.',
 	daySendLimit: 'Daily send limit reached',
 	totalSendLimit: 'Total send limit reached',
 	daySendLack: 'Not enough remaining sends today',

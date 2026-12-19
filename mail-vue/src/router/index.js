@@ -164,7 +164,8 @@ router.afterEach((to) => {
 
     const uiStore = useUiStore()
     const settingStore = useSettingStore()
-    document.title = to.path === '/' ? `${settingStore.siteTitle} · 域名邮箱与多账户管理` : settingStore.siteTitle
+    const homeTitle = document.querySelector('meta[property="og:title"]')?.content
+    document.title = to.path === '/' && homeTitle ? homeTitle : settingStore.siteTitle
     document.documentElement.lang = settingStore.lang === 'en' ? 'en' : 'zh-CN'
     document.querySelector('meta[name="robots"]')?.setAttribute(
         'content', to.path === '/' ? 'index, follow' : 'noindex, follow'

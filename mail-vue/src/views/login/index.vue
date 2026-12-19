@@ -3,23 +3,29 @@
     <div class="oauth-loading" :class="oauthLoading ? 'loading-show' : 'loading-hide'">
       <loading/>
     </div>
-    <section v-if="!background" class="login-art" :aria-label="$t('brandHeadline')">
-      <div class="art-copy">
-        <div class="art-brand"><img :src="brandMark" alt="" width="33" height="33"> Qixin Mail</div>
-        <h2>{{ $t('brandHeadline') }}</h2>
-        <p>{{ $t('brandDescription') }}</p>
+    <section v-if="!background" class="login-art" :class="{ 'has-slides': slides.length }" :aria-label="homeHeadline">
+      <home-carousel v-if="slides.length" :slides="slides" />
+      <div v-else class="art-copy">
+        <div class="art-brand"><img :src="brandMark" alt="" width="33" height="33"> {{ siteContent.homeBrand || 'Qixin Mail' }}</div>
+        <h2>{{ homeHeadline }}</h2>
+        <p>{{ siteContent.homeDescription || $t('brandDescription') }}</p>
       </div>
-      <div class="art-illustration" aria-hidden="true">
+      <div v-if="!slides.length" class="art-illustration" aria-hidden="true">
         <div class="envelope"></div>
       </div>
     </section>
     <div class="form-wrapper">
       <div class="container">
-        <div class="login-brand">
+        <div class="login-brand" :class="{ 'with-brand-wordmark': slides.length }">
           <img :src="brandMark" alt="" width="50" height="50">
+          <span v-if="slides.length">{{ siteContent.homeBrand || 'Qixin Mail' }}</span>
         </div>
         <h1 class="form-title">{{ settingStore.siteTitle }}</h1>
-        <p class="form-desc">{{ $t(show === 'login' ? 'loginTitle' : 'regTitle') }}</p>
+        <div v-if="slides.length" class="login-home-copy">
+          <p class="login-home-headline">{{ homeHeadline }}</p>
+          <p>{{ siteContent.homeDescription || $t('brandDescription') }}</p>
+        </div>
+        <p class="form-desc">{{ show === 'login' ? siteContent.loginHint || $t('loginTitle') : $t('regTitle') }}</p>
         <div v-show="show === 'login'">
           <el-input :class="!hideLoginDomain ? 'email-input' : ''" v-model="form.email"
                     type="text" :placeholder="$t('emailAccount')" :aria-label="$t('emailAccount')" autocomplete="off" @keyup.enter="submit">
@@ -54,6 +60,7 @@
               <span class="turnstile-error" v-if="botJsError">{{ $t('verifyModuleFailed', {action: $t('loginBtn')}) }}</span>
             </div>
           </div>
+          <auth-consent id="login-consent" ref="loginConsent" v-model="loginAgreed" />
           <el-button class="btn" type="primary" @click="submit" :loading="loginLoading"
           >{{ $t('loginBtn') }}
           </el-button>
@@ -102,6 +109,7 @@
               <span class="turnstile-error" v-if="botJsError">{{ $t('verifyModuleFailed', {action: $t('regBtn')}) }}</span>
             </div>
           </div>
+          <auth-consent id="register-consent" ref="registerConsent" v-model="registerAgreed" />
           <el-button class="btn" style="margin: 0" type="primary" @click="submitRegister" :loading="registerLoading"
           >{{ $t('regBtn') }}
           </el-button>
@@ -129,6 +137,20 @@
         </div>
       </div>
     </div>
+    <footer class="site-footer">
+      <nav :aria-label="$t('siteFooter')">
+        <a href="/contact/">{{ $t('contactUs') }}</a>
+        <a href="/terms/">{{ $t('serviceTerms') }}</a>
+        <a href="/privacy/">{{ $t('privacyPolicy') }}</a>
+        <a v-if="siteContent.icpFiling" href="https://beian.miit.gov.cn/#/Integrated/index" target="_blank" rel="noopener">{{ siteContent.icpFiling }}</a>
+        <a v-if="siteContent.telecomLicense" href="https://dxzhgl.miit.gov.cn/#/home" target="_blank" rel="noopener">{{ siteContent.telecomLicense }}</a>
+        <a v-if="siteContent.publicSecurityFiling" :href="publicSecurityUrl" target="_blank" rel="noopener">
+          <Icon icon="mingcute:shield-check-line" width="14" height="14" aria-hidden="true" />
+          {{ siteContent.publicSecurityFiling }}
+        </a>
+      </nav>
+      <p v-if="siteContent.copyright">{{ siteContent.copyright }}</p>
+    </footer>
     <el-dialog class="bind-dialog" v-model="showBindForm"  title="注册邮箱" >
       <div class="bind-container">
         <el-input :class="!hideLoginDomain ? 'email-input' : ''" v-model="bindForm.email" type="text" :placeholder="$t('emailAccount')" autocomplete="off" @keyup.enter="bind">
@@ -158,6 +180,7 @@
                   type="text" autocomplete="off" @keyup.enter="bind"/>
         <el-input v-if="settingStore.settings.regKey === 2" v-model="bindForm.code"
                   :placeholder="$t('regKeyOptional')" type="text" autocomplete="off" @keyup.enter="bind"/>
+        <auth-consent id="bind-consent" ref="bindConsent" v-model="bindAgreed" />
         <el-button class="btn" type="primary" @click="bind" :loading="bindLoading"
         >绑定
         </el-button>
@@ -168,8 +191,7 @@
 
 <script setup>
 import router from "@/router";
-import {useRoute} from "vue-router";
-import {computed, nextTick, onBeforeUnmount, reactive, ref, watch} from "vue";
+import {computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch} from "vue";
 import {login} from "@/request/login.js";
 import {register} from "@/request/login.js";
 import {websiteConfig} from "@/request/setting.js";
@@ -186,28 +208,45 @@ import {useI18n} from "vue-i18n";
 import {oauthBindUser, oauthLinuxDoLogin, oauthGithubLogin, oauthGoogleLogin} from "@/request/ouath.js";
 import {reloadTurnstileScript} from "@/utils/turnstile-script.js";
 import loading from "@/components/loading/index.vue";
+import AuthConsent from "@/components/auth-consent/index.vue";
 import {brandMark, helpPath} from "@/brand.js";
+import http from "@/axios/index.js";
+import homeCarousel from "@/components/home-carousel/index.vue";
 
 const {t} = useI18n();
 const accountStore = useAccountStore();
 const userStore = useUserStore();
 const uiStore = useUiStore();
 const settingStore = useSettingStore();
-const route = useRoute();
 const loginLoading = ref(false)
 const bindLoading = ref(false)
 const oauthLoading = ref(false);
 const showBindForm = ref(false);
 const show = ref('login')
-
-const oauthKeys = ['linuxdo', 'github', 'google']
-
-const oauthProvider = computed(() => {
-  const fromState = route.query.state
-  if (oauthKeys.includes(fromState)) return fromState
-  const fromStore = sessionStorage.getItem('oauthProvider')
-  return oauthKeys.includes(fromStore) ? fromStore : null
+const loginConsent = ref(null)
+const registerConsent = ref(null)
+const bindConsent = ref(null)
+const loginAgreed = ref(false)
+const registerAgreed = ref(false)
+const bindAgreed = ref(false)
+const siteContent = ref(JSON.parse(document.getElementById('site-content-data')?.textContent || '{}'))
+const slides = computed(() => siteContent.value.slides || [])
+const homeHeadline = computed(() => siteContent.value.homeHeadline || t('brandHeadline'))
+const publicSecurityUrl = computed(() => {
+  const code = siteContent.value.publicSecurityFiling?.match(/\b\d{14}\b/)?.[0]
+  return code ? `https://beian.mps.gov.cn/#/query/webSearch?code=${code}` : 'https://beian.mps.gov.cn/'
 })
+
+onMounted(async () => {
+  try {
+    siteContent.value = await http.get('/site-content/public', { noMsg: true })
+  } catch {
+    // Keep the content rendered by the Worker, or the built-in defaults.
+  }
+})
+
+const oauthConsentKey = 'qixin.oauthConsent'
+const oauthConsentLifetime = 15 * 60 * 1000
 
 const oauthProviders = computed(() => {
   const allProviders = [
@@ -332,7 +371,7 @@ const hideLoginDomain = computed(() => settingStore.settings.loginDomain === 1)
 
 const background = computed(() => {
 
-  return settingStore.settings.background ? {
+  return !slides.value.length && settingStore.settings.background ? {
     'background-image': `url(${cvtR2Url(settingStore.settings.background)})`,
     'background-repeat': 'no-repeat',
     'background-size': 'cover',
@@ -353,13 +392,30 @@ const getEmailName = (email) => {
 }
 
 function oauthLogin(provider) {
+  const consent = show.value === 'login' ? loginConsent.value : registerConsent.value
+  if (!consent?.validate()) return
+
   const clientId = settingStore.settings[provider + 'ClientId']
   const redirectUri = encodeURIComponent(window.location.origin + '/login')
-  sessionStorage.setItem('oauthProvider', provider)
+  let state
+  try {
+    state = window.crypto.randomUUID()
+    sessionStorage.setItem(oauthConsentKey, JSON.stringify({
+      agreed: true,
+      provider,
+      state,
+      form: show.value,
+      createdAt: Date.now()
+    }))
+  } catch {
+    ElMessage.warning(t('oauthConsentRestart'))
+    return
+  }
+
   const authorizeUrls = {
-    linuxdo: `https://connect.linux.do/oauth2/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=code&scope=openid+profile+email&state=${provider}`,
-    github: `https://github.com/login/oauth/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&scope=user:email&state=${provider}`,
-    google: `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=code&scope=openid+profile+email&state=${provider}`,
+    linuxdo: `https://connect.linux.do/oauth2/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=code&scope=openid+profile+email&state=${state}`,
+    github: `https://github.com/login/oauth/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&scope=user:email&state=${state}`,
+    google: `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=code&scope=openid+profile+email&state=${state}`,
   }
   window.location.href = authorizeUrls[provider]
 }
@@ -373,21 +429,38 @@ const loginFns = {
 oauthGetUser();
 
 async function oauthGetUser() {
-
   const params = new URLSearchParams(window.location.search)
   const code = params.get('code')
-  if (!code || !oauthProvider.value) return
+  if (!code && !params.has('error')) return
 
-  const provider = oauthProvider.value
+  let pending
+  try {
+    const saved = sessionStorage.getItem(oauthConsentKey)
+    sessionStorage.removeItem(oauthConsentKey)
+    pending = saved ? JSON.parse(saved) : null
+  } catch {
+    pending = null
+  }
+  window.history.replaceState(window.history.state, '', window.location.pathname)
+  const age = Date.now() - pending?.createdAt
+  if (!code || pending?.agreed !== true || pending.state !== params.get('state')
+      || !Object.hasOwn(loginFns, pending.provider) || !Number.isFinite(age)
+      || age < 0 || age > oauthConsentLifetime) {
+    ElMessage.warning(t('oauthConsentRestart'))
+    return
+  }
+
+  show.value = pending.form === 'register' ? 'register' : 'login'
+  loginAgreed.value = show.value === 'login'
+  registerAgreed.value = show.value === 'register'
   oauthLoading.value = true
-  sessionStorage.removeItem('oauthProvider')
-  window.history.replaceState({}, '', window.location.origin + window.location.pathname)
 
-  loginFns[provider](code, window.location.origin + '/login').then(data => {
+  loginFns[pending.provider](code, window.location.origin + '/login', pending.agreed).then(data => {
 
     bindForm.oauthUserId = data.userInfo.oauthUserId;
 
     if (!data.token) {
+      bindAgreed.value = false
       showBindForm.value = true
       oauthLoading.value = false
       ElMessage({
@@ -407,7 +480,7 @@ async function oauthGetUser() {
 
 function bind() {
 
-  if (bindLoading.value) return
+  if (bindLoading.value || !bindConsent.value?.validate()) return
 
   if (!bindForm.email) {
     ElMessage({
@@ -454,7 +527,7 @@ function bind() {
 
   }
 
-  const form = {email, oauthUserId: bindForm.oauthUserId, code: bindForm.code}
+  const form = {email, oauthUserId: bindForm.oauthUserId, code: bindForm.code, agreed: bindAgreed.value}
 
   bindLoading.value = true
   oauthBindUser(form).then(data => {
@@ -466,7 +539,7 @@ function bind() {
 
 const submit = () => {
 
-  if (loginLoading.value) return
+  if (loginLoading.value || !loginConsent.value?.validate()) return
 
   if (!form.email) {
     ElMessage({
@@ -502,7 +575,7 @@ const submit = () => {
 
   const token = verifyToken
   loginLoading.value = true
-  login(email, form.password, token).then(data => saveToken(data.token)).catch(res => {
+  login(email, form.password, token, loginAgreed.value).then(data => saveToken(data.token)).catch(res => {
     if (res.code === 400) settingStore.settings.loginVerifyOpen = true
     if (show.value === 'login' && (token || res.code === 400)) showTurnstile()
   }).finally(() => {
@@ -542,7 +615,7 @@ function refreshWebsiteConfig() {
 
 function submitRegister() {
 
-  if (registerLoading.value) return
+  if (registerLoading.value || !registerConsent.value?.validate()) return
 
   if (!registerForm.email) {
     ElMessage({
@@ -626,7 +699,8 @@ function submitRegister() {
     email,
     password: registerForm.password,
     token: verifyToken,
-    code: registerForm.code
+    code: registerForm.code,
+    agreed: registerAgreed.value
   }
 
   register(form).then(({regVerifyOpen}) => {
@@ -635,6 +709,7 @@ function submitRegister() {
     registerForm.password = ''
     registerForm.confirmPassword = ''
     registerForm.code = ''
+    registerAgreed.value = false
     registerLoading.value = false
     settingStore.settings.regVerifyOpen = regVerifyOpen
     ElMessage({
@@ -672,7 +747,9 @@ function submitRegister() {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(400px, 44%);
-  gap: clamp(20px, 3vw, 48px);
+  grid-template-rows: 1fr auto;
+  column-gap: clamp(20px, 3vw, 48px);
+  row-gap: 14px;
   align-items: stretch;
   min-height: 100%;
   padding: clamp(16px, 2vw, 32px);
@@ -680,10 +757,53 @@ function submitRegister() {
 
   @media (max-width: 767px) {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
+    grid-template-rows: auto 1fr auto;
     gap: 10px;
     padding: 12px;
   }
+}
+
+.login-page.custom-background {
+  grid-template-rows: 1fr auto;
+}
+
+.site-footer {
+  grid-column: 1 / -1;
+  grid-row: -2 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 18px;
+  color: var(--mail-muted);
+  font-size: 12px;
+  text-align: center;
+  overflow-wrap: anywhere;
+
+  nav {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 2px 16px;
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 28px;
+    color: inherit;
+    text-decoration: none;
+
+    &:hover { text-decoration: underline; }
+  }
+}
+
+.custom-background .site-footer {
+  justify-self: center;
+  border-radius: 8px;
+  padding-inline: 10px;
+  background: var(--mail-canvas);
 }
 
 .login-art {
@@ -739,6 +859,8 @@ function submitRegister() {
 
 .art-copy {
   z-index: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 
   h2 {
     max-width: 14ch;
@@ -761,6 +883,17 @@ function submitRegister() {
       margin: 14px 0 8px;
       font-size: clamp(22px, 4vw, 30px);
     }
+  }
+}
+
+.login-art.has-slides {
+  display: block;
+  padding: 0;
+
+  &::before, &::after { display: none; }
+
+  @media (max-width: 767px) {
+    min-height: clamp(215px, 58vw, 310px);
   }
 }
 
@@ -855,6 +988,25 @@ function submitRegister() {
     margin: 10px 0 26px;
     color: var(--mail-muted);
     line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+
+  .login-home-copy {
+    margin-top: 10px;
+    color: var(--mail-muted);
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+
+  .login-home-headline {
+    margin-bottom: 5px;
+    color: var(--el-text-color-primary);
+    font-size: 17px;
+    font-weight: 650;
+  }
+
+  .login-home-copy + .form-desc {
+    margin: 14px 0;
   }
 
   .switch {
@@ -912,6 +1064,17 @@ function submitRegister() {
   height: 52px;
   margin-bottom: 21px;
   border-radius: 15px;
+
+  &.with-brand-wordmark {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: auto;
+    color: var(--mail-accent-ink);
+    font-weight: 650;
+
+    img { flex: 0 0 auto; }
+  }
 }
 
 :deep(.el-select-dropdown__item) {
