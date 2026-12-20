@@ -26,3 +26,5 @@ mail-vue/dist
 .wrangler
 .venv
 git-tools.js
+docs/AiresX邮箱_SEO与AI运营逻辑及搜索引擎提交手册.docx
+.gitignore
