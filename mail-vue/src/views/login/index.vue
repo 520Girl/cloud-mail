@@ -134,7 +134,7 @@
           <a :href="helpPath">
             <Icon icon="mingcute:question-line" width="17" height="17" /> {{ $t('helpCenter') }}
           </a>
-          <a v-if="settingStore.settings.projectLink" href="https://github.com/520Girl/cloud-mail">
+          <a v-if="settingStore.settings.projectLink" href="https://github.com/520Girl/520Girl">
             <Icon icon="mingcute:github-line" width="17" height="17" /> GitHub
           </a>
         </div>
