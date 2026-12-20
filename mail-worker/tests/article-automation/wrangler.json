@@ -1,0 +1,6 @@
+{
+  "name": "article-automation-local",
+  "main": "./worker.js",
+  "compatibility_date": "2025-06-04",
+  "d1_databases": [{"binding":"db","database_name":"article-automation-local","database_id":"00000000-0000-0000-0000-000000000002"}]
+}

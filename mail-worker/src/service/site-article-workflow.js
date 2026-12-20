@@ -3,7 +3,7 @@ import BizError from '../error/biz-error';
 const languages = ['zh', 'en', 'ru', 'ja'];
 const groupColumn = `COALESCE((SELECT translation_group FROM site_content_article_locales WHERE article_id = a.id), 'article-' || a.id)`;
 
-async function versionOf(article) {
+export async function versionOf(article) {
 	const input = JSON.stringify(['slug', 'title', 'seoTitle', 'description', 'body', 'language', 'translationGroup'].map(key => article[key] ?? ''));
 	const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
 	return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('');

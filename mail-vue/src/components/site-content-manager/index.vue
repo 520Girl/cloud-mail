@@ -208,9 +208,16 @@
                   <el-checkbox :model-value="automation?.useRecentSources ?? false" :disabled="!automation || automationBusy"
                     @change="value => updateAutomationOptions({useRecentSources:value})">{{ t('useRecentSources') }}</el-checkbox>
                   <p class="details">{{ t('recentSourcesHint') }}</p>
-                  <el-checkbox :model-value="automation?.polishDrafts ?? false" :disabled="!automation || automationBusy || !aiAvailable"
+                  <el-checkbox :model-value="automation?.polishDrafts ?? false" :disabled="!automation || automationBusy || !aiAvailable || automation.autoPublish"
                     @change="value => updateAutomationOptions({polishDrafts:value})">{{ t('polishDailyDraft') }}</el-checkbox>
                   <p class="details">{{ t('polishDailyHint') }}</p>
+                  <div class="automation-title">
+                    <h3>{{ t('autoPublish') }}</h3>
+                    <el-switch :model-value="automation?.autoPublish ?? false"
+                      :disabled="!automation || automationBusy || (!aiAvailable && !automation.autoPublish)"
+                      :aria-label="t('autoPublish')" @change="value => updateAutomationOptions({autoPublish:value})" />
+                  </div>
+                  <p class="details">{{ t('autoPublishHint') }}</p>
                   <el-button size="small" :loading="busy === 'sources'" :disabled="!!busy" @click="previewRecentSources">{{ t('previewRecentSources') }}</el-button>
                   <div v-if="sourcePreview" class="reference-preview">
                     <p v-if="!sourcePreview.length" class="details">{{ t('noRecentSources') }}</p>
@@ -224,6 +231,7 @@
                     <p>{{ t(automationStatus) }}</p>
                     <time v-if="lastRunTime" :datetime="automation.lastRunAt">{{ lastRunTime }}</time>
                     <p v-if="automation.lastDraftTitle">{{ automation.lastDraftTitle }}</p>
+                    <p v-for="reason in automation.lastReasons || []" :key="reason" class="details">{{ reason }}</p>
                   </div>
                   <div class="button-row">
                     <el-button
@@ -513,6 +521,8 @@ const canOptimizeArticle = computed(() => Boolean(article.value.title.trim() && 
 const automationStatus = computed(() => {
   const status = automation.value?.lastStatus
   if (status === 'succeeded') return 'automationDraftSaved'
+  if (status === 'auto-published') return 'automationPublished'
+  if (status === 'needs-review') return 'automationNeedsReview'
   if (status === 'failed') return 'automationRunFailed'
   if (status === 'running') return 'automationRunning'
   if (status === 'topics-exhausted') return 'automationTopicsExhausted'
@@ -835,6 +845,7 @@ function workflowLabel(code) {
   const item = workflowVersion(code)
   if (!item) return t('notGenerated')
   if (!item.sourceCurrent) return t('translationNeedsUpdate')
+  if (item.published && !item.reviewed) return t('publishedWithoutManualReview')
   if (item.reviewed) return t(item.published ? 'published' : 'reviewed')
   return t('awaitingReview')
 }
